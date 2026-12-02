@@ -121,9 +121,10 @@ services:
       n8n-import:
         condition: service_completed_successfully
 
-  # Importe les workflows de n8n/workflows au premier lancement seulement,
-  # pour ne pas écraser ensuite les modifications faites dans l'interface.
-  # Pour réimporter : supprimer le fichier repère, ou le volume n8n_data.
+  # Importe et publie (active) chaque workflow de n8n/workflows absent de
+  # n8n. Ceux déjà présents ne sont pas touchés, pour garder les
+  # modifications faites dans l'interface. Pour réimporter un workflow du
+  # dépôt : le supprimer dans n8n, puis relancer docker compose up -d.
   n8n-import:
     image: n8nio/n8n:2.50.6
     environment: *n8n-env
@@ -133,11 +134,17 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        if [ -f /home/node/.n8n/.workflows-imported ]; then
-          echo "Workflows déjà importés"
-        else
-          n8n import:workflow --separate --input=/workflows && touch /home/node/.n8n/.workflows-imported
-        fi
+        set -e
+        existing=$$(n8n list:workflow --onlyId 2>/dev/null || true)
+        for f in /workflows/*.json; do
+          id=$$(sed -n 's/^  "id": "\([^"]*\)".*/\1/p' "$$f" | head -n 1)
+          if echo "$$existing" | grep -qx "$$id"; then
+            echo "Déjà présent : $$id"
+            continue
+          fi
+          n8n import:workflow --input="$$f"
+          n8n publish:workflow --id="$$id"
+        done
     restart: "no"
 
 volumes:

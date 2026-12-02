@@ -195,7 +195,7 @@ orientation politique indicative. Les types de source sont :
 
 Ta tâche :
 1. Rédige une synthèse neutre et factuelle des événements communs à ces
-   articles (5 à 8 phrases), sans prendre parti.
+   articles (8 phrases au plus), sans prendre parti.
 2. Pour chaque source distincte, explique en 1 à 2 phrases comment ELLE
    traite l'information : angle choisi, éléments mis en avant ou passés
    sous silence, vocabulaire employé. Appuie-toi sur le contenu réel des
@@ -203,6 +203,13 @@ Ta tâche :
 3. Ne présente jamais comme un fait établi une affirmation qui ne vient que
    d'une source de type "social" ou "party" : attribue-la explicitement
    (« selon tel parti... »).
+4. N'utilise QUE les informations présentes dans les contenus ci-dessous :
+   n'ajoute aucun fait, nom, chiffre ou événement qui n'y figure pas. Si
+   les contenus sont courts, fais une synthèse courte.
+5. Lis attentivement chaque titre : les expressions imagées ou ironiques
+   (« manger son chapeau », « enterrer ses ambitions »...) ont un sens
+   figuré, ne les prends pas au pied de la lettre et n'inverse pas leur
+   sens (renoncer n'est pas annoncer).
 
 Réponds UNIQUEMENT en JSON valide au format :
 {

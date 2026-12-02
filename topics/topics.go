@@ -4,6 +4,8 @@
 // (to seed the "topics" table), so the two never drift apart.
 package topics
 
+import "strings"
+
 var Topics = []string{
 	"Politique",
 	"Économie",
@@ -25,4 +27,27 @@ func IsValid(name string) bool {
 		}
 	}
 	return false
+}
+
+// accents folds the accented letters found in topic names, so that a
+// query typed without accents ("economie", "sante") still matches.
+var accents = strings.NewReplacer("é", "e", "è", "e", "ê", "e", "à", "a", "ç", "c", "ô", "o", "î", "i", "û", "u")
+
+func fold(s string) string {
+	return accents.Replace(strings.ToLower(strings.TrimSpace(s)))
+}
+
+// Find returns the canonical topic matching name, ignoring case and
+// accents ("economie" finds "Économie").
+func Find(name string) (string, bool) {
+	want := fold(name)
+	if want == "" {
+		return "", false
+	}
+	for _, t := range Topics {
+		if fold(t) == want {
+			return t, true
+		}
+	}
+	return "", false
 }

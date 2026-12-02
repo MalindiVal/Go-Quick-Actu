@@ -57,9 +57,20 @@ func GetSynthesis(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	distinct := make(map[string]bool, len(articles))
+	for _, a := range articles {
+		distinct[a.Source] = true
+	}
+
+	response := gin.H{
 		"keyword":       keyword,
+		"sources_count": len(distinct),
 		"articles_used": articles,
 		"synthesis":     synthesis,
-	})
+	}
+	if len(distinct) < 2 {
+		response["warning"] = "une seule source traite ce sujet : la synthèse ne permet pas de comparer les points de vue"
+	}
+
+	c.JSON(http.StatusOK, response)
 }
