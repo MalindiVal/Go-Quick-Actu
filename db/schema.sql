@@ -10,14 +10,19 @@ CREATE DATABASE quickactu;
 -- Se connecter ensuite à la base nouvellement créée avant de lancer la suite :
 --   \c quickactu
 
--- Sources RSS agrégées, avec leur orientation politique indicative
--- (caractérisation simplifiée, à but de transparence).
+-- Sources agrégées (flux RSS/Atom), avec leur type (media, official,
+-- social, party) et leur orientation politique indicative (caractérisation
+-- simplifiée, à but de transparence).
 CREATE TABLE IF NOT EXISTS sources (
     id                SERIAL PRIMARY KEY,
     name              TEXT NOT NULL UNIQUE,
     url               TEXT NOT NULL UNIQUE,
+    kind              TEXT NOT NULL DEFAULT 'media',
     political_leaning TEXT
 );
+
+-- Bases créées avant l'ajout du type de source.
+ALTER TABLE sources ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'media';
 
 -- Mots-clés extraits des articles par l'IA, dédupliqués.
 CREATE TABLE IF NOT EXISTS keywords (
@@ -57,22 +62,39 @@ CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles (source_id);
 -- Filtrage par sujet.
 CREATE INDEX IF NOT EXISTS idx_articles_topic_id ON articles (topic_id);
 
--- Données de référence : sources RSS agrégées par l'application.
+-- Données de référence : sources agrégées par l'application.
 -- (Doit rester aligné avec sources/sources.go, seule source de vérité ;
 -- l'application les réinjecte de toute façon à chaque démarrage.)
-INSERT INTO sources (name, url, political_leaning) VALUES
-    ('France Info',  'https://www.franceinfo.fr/france.rss',                          'Service public - ligne éditoriale neutre'),
-    ('Le Figaro',    'https://www.lefigaro.fr/rss/figaro_actualites.xml',              'Droite'),
-    ('Le Monde',     'https://www.lemonde.fr/rss/une.xml',                            'Centre gauche'),
-    ('Libération',   'https://www.liberation.fr/arc/outboundfeeds/rss/?outputType=xml', 'Gauche'),
-    ('20 Minutes',   'https://www.20minutes.fr/feeds/rss-une.xml',                     'Généraliste - ligne éditoriale peu marquée'),
-    ('L''Express',   'https://www.lexpress.fr/arc/outboundfeeds/rss/alaune.xml',       'Centre droit'),
-    ('BFM TV',       'https://www.bfmtv.com/rss/news-24-7/',                           'Généraliste - ligne éditoriale souvent qualifiée de centre droit'),
-    ('France 24',    'https://www.france24.com/fr/rss',                                'Service public - ligne éditoriale neutre'),
-    ('RFI',          'https://www.rfi.fr/fr/rss',                                      'Service public - ligne éditoriale neutre'),
-    ('Ouest-France', 'https://www.ouest-france.fr/rss-en-continu.xml',                 'Centre - presse régionale, ligne modérée')
+INSERT INTO sources (name, url, kind, political_leaning) VALUES
+    ('France Info', 'https://www.franceinfo.fr/france.rss', 'media', 'Service public - ligne éditoriale neutre'),
+    ('Le Figaro', 'https://www.lefigaro.fr/rss/figaro_actualites.xml', 'media', 'Droite'),
+    ('Le Monde', 'https://www.lemonde.fr/rss/une.xml', 'media', 'Centre gauche'),
+    ('Libération', 'https://www.liberation.fr/arc/outboundfeeds/rss/?outputType=xml', 'media', 'Gauche'),
+    ('20 Minutes', 'https://www.20minutes.fr/feeds/rss-une.xml', 'media', 'Généraliste - ligne éditoriale peu marquée'),
+    ('L''Express', 'https://www.lexpress.fr/arc/outboundfeeds/rss/alaune.xml', 'media', 'Centre droit'),
+    ('BFM TV', 'https://www.bfmtv.com/rss/news-24-7/', 'media', 'Généraliste - ligne éditoriale souvent qualifiée de centre droit'),
+    ('France 24', 'https://www.france24.com/fr/rss', 'media', 'Service public - ligne éditoriale neutre'),
+    ('RFI', 'https://www.rfi.fr/fr/rss', 'media', 'Service public - ligne éditoriale neutre'),
+    ('Ouest-France', 'https://www.ouest-france.fr/rss-en-continu.xml', 'media', 'Centre - presse régionale, ligne modérée'),
+    ('Assemblée nationale', 'https://www.assemblee-nationale.fr/dyn/rss/communiques-de-presse.xml', 'official', 'Institutionnel - communication officielle'),
+    ('Sénat', 'https://www.senat.fr/rss/presse.rss', 'official', 'Institutionnel - communication officielle'),
+    ('Conseil constitutionnel', 'https://www.conseil-constitutionnel.fr/flux/rss.xml', 'official', 'Institutionnel - communication officielle'),
+    ('Ministère de l''Économie', 'https://www.economie.gouv.fr/rss/toutesactualites', 'official', 'Institutionnel - communication officielle'),
+    ('Ministère de la Transition écologique', 'https://ecologie.gouv.fr/rss-presse.xml', 'official', 'Institutionnel - communication officielle'),
+    ('INSEE', 'https://www.insee.fr/fr/flux/1', 'official', 'Institutionnel - statistique publique'),
+    ('Mastodon #actualite', 'https://piaille.fr/tags/actualite.rss', 'social', 'Réseau social - publications d''utilisateurs, non vérifiées'),
+    ('Mastodon #politique', 'https://piaille.fr/tags/politique.rss', 'social', 'Réseau social - publications d''utilisateurs, non vérifiées'),
+    ('Lemmy c/france', 'https://jlai.lu/feeds/c/france.xml', 'social', 'Réseau social - publications d''utilisateurs, non vérifiées'),
+    ('Lutte ouvrière', 'https://www.lutte-ouvriere.org/rss.xml', 'party', 'Extrême gauche'),
+    ('La France insoumise', 'https://lafranceinsoumise.fr/category/communiques/feed/', 'party', 'Gauche radicale'),
+    ('Parti socialiste', 'https://www.parti-socialiste.fr/feed', 'party', 'Gauche - social-démocratie'),
+    ('Les Écologistes', 'https://lesecologistes.fr/rss.xml', 'party', 'Gauche - écologie politique'),
+    ('MoDem', 'https://www.mouvementdemocrate.fr/rss.xml', 'party', 'Centre'),
+    ('Les Républicains', 'https://republicains.fr/feed/', 'party', 'Droite'),
+    ('Debout la France', 'https://www.debout-la-france.fr/feed', 'party', 'Droite souverainiste')
 ON CONFLICT (name) DO UPDATE SET
     url               = EXCLUDED.url,
+    kind              = EXCLUDED.kind,
     political_leaning = EXCLUDED.political_leaning;
 
 -- Données de référence : sujets d'actualité.

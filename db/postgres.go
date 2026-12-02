@@ -107,6 +107,9 @@ func initSchema(conn *sql.DB) error {
 			keyword_id INTEGER NOT NULL REFERENCES keywords(id) ON DELETE CASCADE,
 			PRIMARY KEY (article_id, keyword_id)
 		)`,
+		// Added after the first release: existing databases get the column,
+		// and their sources are all news outlets, hence the default.
+		`ALTER TABLE sources ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'media'`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_published_at ON articles (published_at DESC)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles (source_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_topic_id ON articles (topic_id)`,
@@ -126,12 +129,13 @@ func initSchema(conn *sql.DB) error {
 func seedSources(conn *sql.DB) error {
 	for _, s := range sources.FeedSources {
 		if _, err := conn.Exec(`
-			INSERT INTO sources (name, url, political_leaning)
-			VALUES ($1, $2, $3)
+			INSERT INTO sources (name, url, kind, political_leaning)
+			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (name) DO UPDATE SET
 				url = EXCLUDED.url,
+				kind = EXCLUDED.kind,
 				political_leaning = EXCLUDED.political_leaning
-		`, s.Name, s.URL, s.PoliticalLeaning); err != nil {
+		`, s.Name, s.URL, string(s.Kind), s.PoliticalLeaning); err != nil {
 			return err
 		}
 	}

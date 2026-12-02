@@ -134,6 +134,7 @@ const selectArticlesBase = `
 		a.link,
 		a.description,
 		s.name AS source,
+		s.kind,
 		s.political_leaning,
 		t.name AS topic,
 		a.published_at,
@@ -152,7 +153,7 @@ func GetAllArticles() ([]models.Article, error) {
 	}
 
 	rows, err := conn.QueryContext(context.Background(), selectArticlesBase+`
-		GROUP BY a.id, s.name, s.political_leaning, t.name
+		GROUP BY a.id, s.name, s.kind, s.political_leaning, t.name
 		ORDER BY a.published_at DESC
 	`)
 	if err != nil {
@@ -180,7 +181,7 @@ func GetArticlesByKeyword(keyword string, limit int) ([]models.Article, error) {
 			JOIN keywords k2 ON k2.id = ak2.keyword_id
 			WHERE k2.name ILIKE $1
 		)
-		GROUP BY a.id, s.name, s.political_leaning, t.name
+		GROUP BY a.id, s.name, s.kind, s.political_leaning, t.name
 		ORDER BY a.published_at DESC
 		LIMIT $2
 	`, keyword, limit)
@@ -202,6 +203,7 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 			&article.Link,
 			&article.Description,
 			&article.Source,
+			&article.SourceType,
 			&article.PoliticalLeaning,
 			&topic,
 			&article.PublishedAt,
