@@ -64,16 +64,21 @@ func providerChain() []provider {
 // why one failed before moving to the next, and decodes the first JSON
 // answer into out.
 //
+// Each provider gets its own timeout: sharing one deadline would leave a
+// fallback no time at all after a slow primary model timed out.
+//
 // effort only applies to Claude (Opus 5.5 always thinks; effort sets how
 // much). maxTokens covers thinking plus the answer, so leave headroom.
-func askWithFallback(ctx context.Context, prompt string, maxTokens int64, effort anthropic.BetaOutputConfigEffort, out interface{}) error {
+func askWithFallback(timeout time.Duration, prompt string, maxTokens int64, effort anthropic.BetaOutputConfigEffort, out interface{}) error {
 	var raw string
 	var err error
 	for i, p := range providerChain() {
 		if i > 0 {
 			log.Printf("ia: falling back to %s", p.name)
 		}
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		raw, err = p.ask(ctx, prompt, maxTokens, effort)
+		cancel()
 		if err == nil {
 			break
 		}
@@ -107,8 +112,6 @@ type analysisResponse struct {
 // empty rather than erroring, since the caller treats "uncategorized" as
 // a valid, tolerated outcome.
 func AnalyzeContent(content string) (keywords []string, topic string, err error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
 
 	prompt := `
 Tu es un assistant qui analyse un article de presse.
@@ -125,7 +128,7 @@ Article :
 ` + content
 
 	var parsed analysisResponse
-	if err := askWithFallback(ctx, prompt, 4096, anthropic.BetaOutputConfigEffortLow, &parsed); err != nil {
+	if err := askWithFallback(2*time.Minute, prompt, 4096, anthropic.BetaOutputConfigEffortLow, &parsed); err != nil {
 		return nil, "", err
 	}
 
@@ -175,9 +178,6 @@ func SynthesizeArticles(articles []models.Article) (Synthesis, error) {
 		return Synthesis{}, fmt.Errorf("ia: no articles to synthesize")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-
 	leaningBySource := make(map[string]string, len(articles))
 	var b strings.Builder
 	b.WriteString(`
@@ -189,7 +189,9 @@ orientation politique indicative. Les types de source sont :
   organisme public). C'est une source primaire, mais elle présente les faits
   selon le point de vue de l'institution ;
 - social : publication d'utilisateurs sur un réseau social. Elle reflète
-  des réactions et des opinions, et ses affirmations ne sont pas vérifiées.
+  des réactions et des opinions, et ses affirmations ne sont pas vérifiées ;
+- party : déclaration d'un parti politique. Elle donne la position du parti
+  de première main, mais elle est partisane par nature.
 
 Ta tâche :
 1. Rédige une synthèse neutre et factuelle des événements communs à ces
@@ -199,7 +201,8 @@ Ta tâche :
    sous silence, vocabulaire employé. Appuie-toi sur le contenu réel des
    articles, ne te contente pas de répéter l'orientation politique indiquée.
 3. Ne présente jamais comme un fait établi une affirmation qui ne vient que
-   d'une source de type "social" : attribue-la explicitement.
+   d'une source de type "social" ou "party" : attribue-la explicitement
+   (« selon tel parti... »).
 
 Réponds UNIQUEMENT en JSON valide au format :
 {
@@ -223,7 +226,7 @@ Articles :
 	}
 
 	var parsed synthesisResponse
-	if err := askWithFallback(ctx, b.String(), 16000, anthropic.BetaOutputConfigEffortMedium, &parsed); err != nil {
+	if err := askWithFallback(5*time.Minute, b.String(), 16000, anthropic.BetaOutputConfigEffortMedium, &parsed); err != nil {
 		return Synthesis{}, err
 	}
 
