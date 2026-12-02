@@ -3,6 +3,8 @@ package controllers
 import (
 	"log"
 	"net/http"
+	"os"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -39,6 +41,18 @@ func AggregateArticles(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"message": "agrégation lancée en arrière-plan"})
 }
 
+// defaultMaxItemsPerFeed bounds how many items are taken from each feed per
+// run (the most recent ones, feeds being newest first). Some feeds, like
+// INSEE's, list hundreds of entries, and each new one costs a model call.
+const defaultMaxItemsPerFeed = 20
+
+func maxItemsPerFeed() int {
+	if n, err := strconv.Atoi(os.Getenv("MAX_ITEMS_PER_FEED")); err == nil && n > 0 {
+		return n
+	}
+	return defaultMaxItemsPerFeed
+}
+
 // runAggregation fetches every feed and saves its articles. Articles that
 // a previous run already analyzed are skipped, so the AI is only called
 // for new (or previously failed) articles.
@@ -52,6 +66,7 @@ func runAggregation() {
 	}
 
 	var saved, skipped, analysisErrors, errorsCount int
+	maxItems := maxItemsPerFeed()
 
 	for _, source := range sources.FeedSources {
 		items, err := rss.FetchFeed(source.URL)
@@ -60,17 +75,20 @@ func runAggregation() {
 			errorsCount++
 			continue
 		}
-		log.Printf("Fetched %d items from %s", len(items), source.URL)
+		log.Printf("Fetched %d items from %s (%s)", len(items), source.Name, source.Kind)
+		if len(items) > maxItems {
+			items = items[:maxItems]
+		}
 
 		for _, item := range items {
-			if analyzed[item.Link] {
+			if item.Link == "" || analyzed[item.Link] {
 				skipped++
 				continue
 			}
 
 			article := rss.MapToArticle(item, source.Name)
 
-			keywords, topic, err := ia.AnalyzeContent(item.Description)
+			keywords, topic, err := ia.AnalyzeContent(article.Title + "\n\n" + article.Description)
 			ok := err == nil
 			if ok {
 				article.Keywords = keywords
