@@ -12,6 +12,9 @@ func SetupRouter() *gin.Engine {
 	r.GET("/sources", controllers.GetSources)
 	r.GET("/topics", controllers.GetTopics)
 	r.GET("/synthesis", controllers.GetSynthesis)
+	r.GET("/synthesis/topic", controllers.GetTopicSynthesis)
+	r.GET("/digest", controllers.GetDigest)
+	r.POST("/digest", controllers.RequireAPIKey(), controllers.GenerateDigest)
 	r.POST("/aggregate", controllers.RequireAPIKey(), controllers.AggregateArticles)
 	return r
 }
