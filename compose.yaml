@@ -1,10 +1,20 @@
-# Pile complète : API + PostgreSQL + IA locale (Ollama).
+# Pile complète : API + PostgreSQL + n8n, avec l'IA locale (Ollama).
 #
 #   docker compose up -d --build
 #
-# Au premier lancement, le service "ollama-pull" télécharge le modèle
-# (environ 3 Go pour qwen3.5:4b) ; l'API ne démarre qu'une fois le modèle
-# disponible. Les valeurs ${...} viennent du fichier .env s'il existe.
+# Par défaut, l'API utilise l'Ollama installé sur la machine hôte : lui
+# seul profite du GPU (Docker Desktop n'expose pas les GPU AMD/Intel, et
+# sur processeur seul un petit modèle est bien trop lent).
+#
+# Sans Ollama sur l'hôte, lancer aussi le conteneur Ollama :
+#
+#   DOCKER_OLLAMA_HOST=http://ollama:11434 docker compose --profile ollama up -d --build
+#
+# (ou mettre ces deux valeurs dans .env : DOCKER_OLLAMA_HOST=... et
+# COMPOSE_PROFILES=ollama). Le service "ollama-pull" télécharge alors le
+# modèle au premier lancement (environ 3 Go pour qwen3.5:4b).
+#
+# Les valeurs ${...} viennent du fichier .env s'il existe.
 
 services:
   db:
@@ -24,6 +34,7 @@ services:
 
   ollama:
     image: ollama/ollama:latest
+    profiles: ["ollama"]
     restart: unless-stopped
     volumes:
       - ollama:/root/.ollama
@@ -46,6 +57,7 @@ services:
   # aux lancements suivants : le modèle est déjà là.
   ollama-pull:
     image: ollama/ollama:latest
+    profiles: ["ollama"]
     depends_on:
       ollama:
         condition: service_healthy
@@ -73,13 +85,17 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       DB_NAME: ${DB_NAME:-quickactu}
       DB_SSLMODE: disable
-      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_HOST: ${DOCKER_OLLAMA_HOST:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+    extra_hosts:
+      # Nécessaire sous Linux ; Docker Desktop le fournit déjà.
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy
       ollama-pull:
         condition: service_completed_successfully
+        required: false
 
   # Automatisation : agrégation planifiée et synthèse à la demande.
   # Interface sur http://localhost:5678 (créer le compte au premier accès,

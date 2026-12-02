@@ -1,0 +1,96 @@
+{
+  "id": "gqaSynthesis0001",
+  "name": "Go-Quick-Actu - Synthèse à la demande",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "nodes": [
+    {
+      "id": "8d2e7b63-3b5f-4e74-8b4f-1b8d2c3a0001",
+      "name": "Webhook synthèse",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "5b0f4c1e-6f0a-4d2b-9c71-3e2a1d9b7f10",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "synthese",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "8d2e7b63-3b5f-4e74-8b4f-1b8d2c3a0002",
+      "name": "Demander la synthèse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.GOQUICKACTU_URL }}/synthesis",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "keyword",
+              "value": "={{ $json.query.keyword ?? '' }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $json.query.limit ?? 8 }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 360000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "8d2e7b63-3b5f-4e74-8b4f-1b8d2c3a0003",
+      "name": "Renvoyer la réponse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [480, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook synthèse": {
+      "main": [
+        [
+          {
+            "node": "Demander la synthèse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demander la synthèse": {
+      "main": [
+        [
+          {
+            "node": "Renvoyer la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

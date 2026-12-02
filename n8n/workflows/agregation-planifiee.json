@@ -1,0 +1,141 @@
+{
+  "id": "gqaAggregate0001",
+  "name": "Go-Quick-Actu - Agrégation planifiée",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "nodes": [
+    {
+      "id": "6c1f6a52-2a4e-4d63-9a3e-0a7c1b2f0001",
+      "name": "Toutes les 2 heures",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6c1f6a52-2a4e-4d63-9a3e-0a7c1b2f0002",
+      "name": "Lancer l'agrégation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GOQUICKACTU_URL }}/aggregate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.ADMIN_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "6c1f6a52-2a4e-4d63-9a3e-0a7c1b2f0003",
+      "name": "Échec ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1a1e7d0-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 400,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "c1a1e7d0-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 409,
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6c1f6a52-2a4e-4d63-9a3e-0a7c1b2f0004",
+      "name": "Signaler l'erreur",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [720, -100],
+      "parameters": {
+        "errorMessage": "={{ 'Agrégation refusée (HTTP ' + $json.statusCode + ') : ' + JSON.stringify($json.body) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Toutes les 2 heures": {
+      "main": [
+        [
+          {
+            "node": "Lancer l'agrégation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lancer l'agrégation": {
+      "main": [
+        [
+          {
+            "node": "Échec ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Échec ?": {
+      "main": [
+        [
+          {
+            "node": "Signaler l'erreur",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  }
+}
