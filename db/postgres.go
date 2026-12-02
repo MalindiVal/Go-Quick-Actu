@@ -110,6 +110,13 @@ func initSchema(conn *sql.DB) error {
 		// Added after the first release: existing databases get the column,
 		// and their sources are all news outlets, hence the default.
 		`ALTER TABLE sources ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'media'`,
+		`CREATE TABLE IF NOT EXISTS digests (
+			edition TEXT NOT NULL,
+			edition_date DATE NOT NULL,
+			content JSONB NOT NULL,
+			generated_at TIMESTAMPTZ NOT NULL,
+			PRIMARY KEY (edition, edition_date)
+		)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_published_at ON articles (published_at DESC)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles (source_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_topic_id ON articles (topic_id)`,

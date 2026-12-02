@@ -3,6 +3,9 @@ package articledao
 import (
 	"context"
 	"database/sql"
+	"sort"
+	"strings"
+	"time"
 
 	"github.com/lib/pq"
 
@@ -164,10 +167,18 @@ func GetAllArticles() ([]models.Article, error) {
 	return scanArticles(rows)
 }
 
+// likeEscaper neutralizes LIKE wildcards in user input, so a keyword such
+// as "100%" is searched literally.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
 // GetArticlesByKeyword returns, most recent first, up to limit articles
-// that have at least one keyword matching keyword (case-insensitive),
+// that have at least one keyword containing keyword (case-insensitive),
 // across all their sources - typically used to gather the various
 // articles covering the same news story before synthesizing them.
+//
+// Matching on "contains" rather than equality matters because the model
+// writes the same idea in several forms: "présidentiel" must also find
+// "Présidentielle 2027" or "campagne présidentielle".
 func GetArticlesByKeyword(keyword string, limit int) ([]models.Article, error) {
 	conn, err := db.Connect()
 	if err != nil {
@@ -179,12 +190,12 @@ func GetArticlesByKeyword(keyword string, limit int) ([]models.Article, error) {
 			SELECT ak2.article_id
 			FROM article_keywords ak2
 			JOIN keywords k2 ON k2.id = ak2.keyword_id
-			WHERE k2.name ILIKE $1
+			WHERE k2.name ILIKE '%' || $1 || '%'
 		)
 		GROUP BY a.id, s.name, s.kind, s.political_leaning, t.name
 		ORDER BY a.published_at DESC
 		LIMIT $2
-	`, keyword, limit)
+	`, likeEscaper.Replace(strings.TrimSpace(keyword)), limit)
 	if err != nil {
 		return nil, err
 	}
@@ -216,4 +227,70 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 	}
 
 	return articles, rows.Err()
+}
+
+// GetArticlesBetween returns up to limit articles published in [from, to),
+// optionally restricted to one topic (topic == "" means every topic).
+//
+// When there are more than limit, they are picked in turn from each
+// source, most recent first, so that prolific feeds do not crowd out the
+// others and a roundup still reflects every kind of source.
+func GetArticlesBetween(from, to time.Time, topic string, limit int) ([]models.Article, error) {
+	conn, err := db.Connect()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := conn.QueryContext(context.Background(), selectArticlesBase+`
+		WHERE a.published_at >= $1 AND a.published_at < $2
+		  AND ($3 = '' OR t.name = $3)
+		GROUP BY a.id, s.name, s.kind, s.political_leaning, t.name
+		ORDER BY a.published_at DESC
+		LIMIT 1000
+	`, from, to, topic)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	all, err := scanArticles(rows)
+	if err != nil {
+		return nil, err
+	}
+	return balanceBySource(all, limit), nil
+}
+
+// balanceBySource keeps at most limit articles, taking them in turn from
+// each source (round-robin). articles must be sorted most recent first;
+// the result is too.
+func balanceBySource(articles []models.Article, limit int) []models.Article {
+	if len(articles) <= limit {
+		return articles
+	}
+
+	bySource := map[string][]models.Article{}
+	var order []string
+	for _, a := range articles {
+		if _, ok := bySource[a.Source]; !ok {
+			order = append(order, a.Source)
+		}
+		bySource[a.Source] = append(bySource[a.Source], a)
+	}
+
+	picked := make([]models.Article, 0, limit)
+	for round := 0; len(picked) < limit; round++ {
+		added := false
+		for _, src := range order {
+			if round < len(bySource[src]) && len(picked) < limit {
+				picked = append(picked, bySource[src][round])
+				added = true
+			}
+		}
+		if !added {
+			break
+		}
+	}
+
+	sort.SliceStable(picked, func(i, j int) bool { return picked[i].PublishedAt.After(picked[j].PublishedAt) })
+	return picked
 }

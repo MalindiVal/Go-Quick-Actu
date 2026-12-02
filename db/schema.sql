@@ -24,6 +24,16 @@ CREATE TABLE IF NOT EXISTS sources (
 -- Bases créées avant l'ajout du type de source.
 ALTER TABLE sources ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'media';
 
+-- Résumés de l'actualité (éditions de 8h, 12h et 20h), stockés une fois
+-- générés. L'édition "direct" est calculée à la demande, sans stockage.
+CREATE TABLE IF NOT EXISTS digests (
+    edition      TEXT NOT NULL,
+    edition_date DATE NOT NULL,
+    content      JSONB NOT NULL,
+    generated_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (edition, edition_date)
+);
+
 -- Mots-clés extraits des articles par l'IA, dédupliqués.
 CREATE TABLE IF NOT EXISTS keywords (
     id   SERIAL PRIMARY KEY,
