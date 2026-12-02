@@ -17,6 +17,9 @@ const (
 	// KindSocial is user-generated content from a social network: close to
 	// public opinion, but unverified.
 	KindSocial Kind = "social"
+	// KindParty is a political party's own statements: first-hand position
+	// of the party, partisan by nature.
+	KindParty Kind = "party"
 )
 
 // Labels used as PoliticalLeaning for non-media sources, where a
@@ -161,5 +164,51 @@ var FeedSources = []Source{
 		Kind:             KindSocial,
 		URL:              "https://jlai.lu/feeds/c/france.xml",
 		PoliticalLeaning: socialLeaning,
+	},
+	// Déclarations des partis politiques, depuis leur site officiel. Les
+	// partis sans flux RSS accessible n'y figurent pas : RN et PCF (sites
+	// protégés contre les robots), Renaissance, Reconquête et Horizons
+	// (pas de flux publié).
+	{
+		Name:             "Lutte ouvrière",
+		Kind:             KindParty,
+		URL:              "https://www.lutte-ouvriere.org/rss.xml",
+		PoliticalLeaning: "Extrême gauche",
+	},
+	{
+		Name:             "La France insoumise",
+		Kind:             KindParty,
+		URL:              "https://lafranceinsoumise.fr/category/communiques/feed/",
+		PoliticalLeaning: "Gauche radicale",
+	},
+	{
+		Name:             "Parti socialiste",
+		Kind:             KindParty,
+		URL:              "https://www.parti-socialiste.fr/feed",
+		PoliticalLeaning: "Gauche - social-démocratie",
+	},
+	{
+		Name:             "Les Écologistes",
+		Kind:             KindParty,
+		URL:              "https://lesecologistes.fr/rss.xml",
+		PoliticalLeaning: "Gauche - écologie politique",
+	},
+	{
+		Name:             "MoDem",
+		Kind:             KindParty,
+		URL:              "https://www.mouvementdemocrate.fr/rss.xml",
+		PoliticalLeaning: "Centre",
+	},
+	{
+		Name:             "Les Républicains",
+		Kind:             KindParty,
+		URL:              "https://republicains.fr/feed/",
+		PoliticalLeaning: "Droite",
+	},
+	{
+		Name:             "Debout la France",
+		Kind:             KindParty,
+		URL:              "https://www.debout-la-france.fr/feed",
+		PoliticalLeaning: "Droite souverainiste",
 	},
 }
