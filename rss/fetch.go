@@ -1,24 +1,65 @@
 package rss
 
 import (
+	"html"
+	"regexp"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"goquickactu/models"
 
 	"github.com/mmcdole/gofeed"
 )
 
+var (
+	htmlTags   = regexp.MustCompile(`(?s)<[^>]*>`)
+	whitespace = regexp.MustCompile(`\s+`)
+)
+
+// maxTitleRunes bounds the title built from a post's text, for sources
+// such as Mastodon whose items have no title of their own.
+const maxTitleRunes = 120
+
+// CleanText turns an HTML fragment (feed descriptions often carry markup,
+// social posts always do) into plain text on a single line.
+func CleanText(s string) string {
+	s = htmlTags.ReplaceAllString(s, " ")
+	s = html.UnescapeString(s)
+	return strings.TrimSpace(whitespace.ReplaceAllString(s, " "))
+}
+
 func MapToArticle(item *gofeed.Item, source string) models.Article {
 	published := time.Now()
 	if item.PublishedParsed != nil {
 		published = *item.PublishedParsed
+	} else if item.UpdatedParsed != nil {
+		published = *item.UpdatedParsed
+	}
+
+	description := CleanText(item.Description)
+	if description == "" {
+		description = CleanText(item.Content)
+	}
+
+	title := CleanText(item.Title)
+	if title == "" {
+		title = truncate(description, maxTitleRunes)
 	}
 
 	return models.Article{
-		Title:       item.Title,
+		Title:       title,
 		Link:        item.Link,
-		Description: item.Description,
+		Description: description,
 		Source:      source,
 		PublishedAt: published,
 	}
+}
+
+func truncate(s string, max int) string {
+	if utf8.RuneCountInString(s) <= max {
+		return s
+	}
+	r := []rune(s)
+	return strings.TrimSpace(string(r[:max])) + "…"
 }

@@ -1,11 +1,33 @@
-// Package sources is the single source of truth for the RSS feeds the
+// Package sources is the single source of truth for the RSS/Atom feeds the
 // application aggregates. It is imported both by the controllers (to fetch
 // feeds and expose them over the API) and by the db package (to seed the
 // "sources" table), so the two never drift apart.
 package sources
 
-// Source describes one RSS feed used for aggregation, along with a
-// commonly cited characterization of its editorial/political leaning.
+// Kind tells what sort of outlet a source is, because a press article, an
+// official communiqué and a social media post are not read the same way.
+type Kind string
+
+const (
+	// KindMedia is a news outlet with an editorial team.
+	KindMedia Kind = "media"
+	// KindOfficial is an institution speaking for itself (parliament,
+	// ministry, statistics office...): primary source, but its own framing.
+	KindOfficial Kind = "official"
+	// KindSocial is user-generated content from a social network: close to
+	// public opinion, but unverified.
+	KindSocial Kind = "social"
+)
+
+// Labels used as PoliticalLeaning for non-media sources, where a
+// left/right characterization would not make sense.
+const (
+	officialLeaning = "Institutionnel - communication officielle"
+	socialLeaning   = "Réseau social - publications d'utilisateurs, non vérifiées"
+)
+
+// Source describes one RSS/Atom feed used for aggregation, its kind, and
+// a commonly cited characterization of its editorial/political leaning.
 //
 // These labels are indicative simplifications of a much more nuanced
 // reality (ownership, editorial line, and journalists' own views can all
@@ -16,58 +38,128 @@ package sources
 type Source struct {
 	Name             string `json:"name"`
 	URL              string `json:"-"`
+	Kind             Kind   `json:"type"`
 	PoliticalLeaning string `json:"political_leaning"`
 }
 
 var FeedSources = []Source{
 	{
 		Name:             "France Info",
+		Kind:             KindMedia,
 		URL:              "https://www.franceinfo.fr/france.rss",
 		PoliticalLeaning: "Service public - ligne éditoriale neutre",
 	},
 	{
 		Name:             "Le Figaro",
+		Kind:             KindMedia,
 		URL:              "https://www.lefigaro.fr/rss/figaro_actualites.xml",
 		PoliticalLeaning: "Droite",
 	},
 	{
 		Name:             "Le Monde",
+		Kind:             KindMedia,
 		URL:              "https://www.lemonde.fr/rss/une.xml",
 		PoliticalLeaning: "Centre gauche",
 	},
 	{
 		Name:             "Libération",
+		Kind:             KindMedia,
 		URL:              "https://www.liberation.fr/arc/outboundfeeds/rss/?outputType=xml",
 		PoliticalLeaning: "Gauche",
 	},
 	{
 		Name:             "20 Minutes",
+		Kind:             KindMedia,
 		URL:              "https://www.20minutes.fr/feeds/rss-une.xml",
 		PoliticalLeaning: "Généraliste - ligne éditoriale peu marquée",
 	},
 	{
 		Name:             "L'Express",
+		Kind:             KindMedia,
 		URL:              "https://www.lexpress.fr/arc/outboundfeeds/rss/alaune.xml",
 		PoliticalLeaning: "Centre droit",
 	},
 	{
 		Name:             "BFM TV",
+		Kind:             KindMedia,
 		URL:              "https://www.bfmtv.com/rss/news-24-7/",
 		PoliticalLeaning: "Généraliste - ligne éditoriale souvent qualifiée de centre droit",
 	},
 	{
 		Name:             "France 24",
+		Kind:             KindMedia,
 		URL:              "https://www.france24.com/fr/rss",
 		PoliticalLeaning: "Service public - ligne éditoriale neutre",
 	},
 	{
 		Name:             "RFI",
+		Kind:             KindMedia,
 		URL:              "https://www.rfi.fr/fr/rss",
 		PoliticalLeaning: "Service public - ligne éditoriale neutre",
 	},
 	{
 		Name:             "Ouest-France",
+		Kind:             KindMedia,
 		URL:              "https://www.ouest-france.fr/rss-en-continu.xml",
 		PoliticalLeaning: "Centre - presse régionale, ligne modérée",
+	},
+
+	// Annonces officielles : institutions qui publient leurs propres
+	// communiqués, sans intermédiaire journalistique.
+	{
+		Name:             "Assemblée nationale",
+		Kind:             KindOfficial,
+		URL:              "https://www.assemblee-nationale.fr/dyn/rss/communiques-de-presse.xml",
+		PoliticalLeaning: officialLeaning,
+	},
+	{
+		Name:             "Sénat",
+		Kind:             KindOfficial,
+		URL:              "https://www.senat.fr/rss/presse.rss",
+		PoliticalLeaning: officialLeaning,
+	},
+	{
+		Name:             "Conseil constitutionnel",
+		Kind:             KindOfficial,
+		URL:              "https://www.conseil-constitutionnel.fr/flux/rss.xml",
+		PoliticalLeaning: officialLeaning,
+	},
+	{
+		Name:             "Ministère de l'Économie",
+		Kind:             KindOfficial,
+		URL:              "https://www.economie.gouv.fr/rss/toutesactualites",
+		PoliticalLeaning: officialLeaning,
+	},
+	{
+		Name:             "Ministère de la Transition écologique",
+		Kind:             KindOfficial,
+		URL:              "https://ecologie.gouv.fr/rss-presse.xml",
+		PoliticalLeaning: officialLeaning,
+	},
+	{
+		Name:             "INSEE",
+		Kind:             KindOfficial,
+		URL:              "https://www.insee.fr/fr/flux/1",
+		PoliticalLeaning: "Institutionnel - statistique publique",
+	},
+	// Réseaux sociaux : flux publics d'instances francophones du fédivers
+	// (Mastodon, Lemmy), qui exposent du RSS sans clé d'API.
+	{
+		Name:             "Mastodon #actualite",
+		Kind:             KindSocial,
+		URL:              "https://piaille.fr/tags/actualite.rss",
+		PoliticalLeaning: socialLeaning,
+	},
+	{
+		Name:             "Mastodon #politique",
+		Kind:             KindSocial,
+		URL:              "https://piaille.fr/tags/politique.rss",
+		PoliticalLeaning: socialLeaning,
+	},
+	{
+		Name:             "Lemmy c/france",
+		Kind:             KindSocial,
+		URL:              "https://jlai.lu/feeds/c/france.xml",
+		PoliticalLeaning: socialLeaning,
 	},
 }
