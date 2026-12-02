@@ -1,0 +1,10 @@
+# Ne jamais envoyer les secrets dans le contexte de build Docker.
+.env
+.env.*
+!.env.example
+
+.git
+.github
+*.exe
+*.test
+*.out

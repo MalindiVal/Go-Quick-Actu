@@ -1,0 +1,130 @@
+# Pile complète : API + PostgreSQL + IA locale (Ollama).
+#
+#   docker compose up -d --build
+#
+# Au premier lancement, le service "ollama-pull" télécharge le modèle
+# (environ 3 Go pour qwen3.5:4b) ; l'API ne démarre qu'une fois le modèle
+# disponible. Les valeurs ${...} viennent du fichier .env s'il existe.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-quickactu}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Carte NVIDIA (avec le NVIDIA Container Toolkit, ou Docker Desktop +
+    # WSL2) : décommenter pour que le modèle tourne sur le GPU.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # Télécharge le modèle dans le volume "ollama", puis s'arrête. Rapide
+  # aux lancements suivants : le modèle est déjà là.
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen3.5:4b}"]
+    restart: "no"
+
+  app:
+    build: .
+    image: go-quick-actu:local
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Ces valeurs remplacent celles du .env, pensées pour un lancement
+      # hors conteneur (localhost).
+      DATABASE_URL: ""
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-quickactu}
+      DB_SSLMODE: disable
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+
+  # Automatisation : agrégation planifiée et synthèse à la demande.
+  # Interface sur http://localhost:5678 (créer le compte au premier accès,
+  # puis activer les workflows importés).
+  n8n:
+    image: n8nio/n8n:2.50.6
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment: &n8n-env
+      GENERIC_TIMEZONE: Europe/Paris
+      TZ: Europe/Paris
+      # Les workflows lisent l'adresse de l'API et la clé d'admin via $env.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      GOQUICKACTU_URL: http://app:8080
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      app:
+        condition: service_started
+      n8n-import:
+        condition: service_completed_successfully
+
+  # Importe les workflows de n8n/workflows au premier lancement seulement,
+  # pour ne pas écraser ensuite les modifications faites dans l'interface.
+  # Pour réimporter : supprimer le fichier repère, ou le volume n8n_data.
+  n8n-import:
+    image: n8nio/n8n:2.50.6
+    environment: *n8n-env
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -f /home/node/.n8n/.workflows-imported ]; then
+          echo "Workflows déjà importés"
+        else
+          n8n import:workflow --separate --input=/workflows && touch /home/node/.n8n/.workflows-imported
+        fi
+    restart: "no"
+
+volumes:
+  pgdata:
+  ollama:
+  n8n_data:
