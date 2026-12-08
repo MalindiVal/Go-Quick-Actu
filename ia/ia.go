@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -103,25 +104,30 @@ func askWithFallback(timeout time.Duration, prompt string, maxTokens int64, effo
 
 type analysisResponse struct {
 	Keywords []string `json:"keywords"`
-	Topic    string   `json:"topic"`
+	Topics   []string `json:"topics"`
 }
 
 // AnalyzeContent extracts 5 keywords from content and classifies it into
-// one of the known news topics (topics.Topics), in a single model call.
-// If the model returns a topic outside that fixed list, topic comes back
-// empty rather than erroring, since the caller treats "uncategorized" as
-// a valid, tolerated outcome.
-func AnalyzeContent(content string) (keywords []string, topic string, err error) {
-
+// 1 to topics.MaxPerArticle of the known news types (topics.Topics), main
+// type first, in a single model call. Types outside that fixed list are
+// dropped rather than erroring: an article with no type is a tolerated
+// outcome.
+func AnalyzeContent(content string) (keywords []string, types []string, err error) {
 	prompt := `
 Tu es un assistant qui analyse un article de presse.
-Extrait exactement 5 mots-clés pertinents et classe l'article dans EXACTEMENT
-un des sujets suivants : ` + strings.Join(topics.Topics, ", ") + `
+1. Extrais exactement 5 mots-clés pertinents.
+2. Classe l'article dans 1 à ` + strconv.Itoa(topics.MaxPerArticle) + ` types de la liste
+   ci-dessous, le principal en premier. N'ajoute un 2e ou 3e type que s'il
+   correspond vraiment à l'article (ex. une série adaptée d'un jeu vidéo :
+   "Télévision", "Gaming").
+
+Types (utilise exactement ces noms) :
+` + topicGuide + `
 
 Réponds UNIQUEMENT en JSON valide au format :
 {
   "keywords": ["mot1", "mot2", "mot3", "mot4", "mot5"],
-  "topic": "un des sujets ci-dessus"
+  "topics": ["type principal", "type secondaire éventuel"]
 }
 
 Article :
@@ -129,21 +135,52 @@ Article :
 
 	var parsed analysisResponse
 	if err := askWithFallback(2*time.Minute, prompt, 4096, anthropic.BetaOutputConfigEffortLow, &parsed); err != nil {
-		return nil, "", err
+		return nil, nil, err
 	}
 
 	for i := range parsed.Keywords {
 		parsed.Keywords[i] = strings.TrimSpace(parsed.Keywords[i])
 	}
 
-	parsed.Topic = strings.TrimSpace(parsed.Topic)
-	if !topics.IsValid(parsed.Topic) {
-		log.Printf("model returned unknown topic %q, leaving article uncategorized", parsed.Topic)
-		parsed.Topic = ""
+	types = topics.Normalize(parsed.Topics)
+	if len(types) < len(parsed.Topics) {
+		log.Printf("model returned types %q, kept %q", parsed.Topics, types)
 	}
 
-	return parsed.Keywords, parsed.Topic, nil
+	return parsed.Keywords, types, nil
 }
+
+// topicDescriptions helps the model tell close types apart. Every type of
+// topics.Topics should have one (topicGuide falls back to the bare name).
+var topicDescriptions = map[string]string{
+	"Politique":       "vie politique, gouvernement, élections, partis, Parlement",
+	"Économie":        "entreprises, emploi, budget, finances, prix, consommation",
+	"International":   "actualité des autres pays, relations internationales, conflits",
+	"Société":         "éducation, justice, logement, transports, faits de société",
+	"Santé":           "médecine, hôpital, maladies, santé publique",
+	"Sciences & Tech": "recherche, espace, numérique, intelligence artificielle",
+	"Environnement":   "climat, écologie, énergie, biodiversité, météo extrême",
+	"Sport":           "compétitions, clubs, athlètes, résultats",
+	"Faits divers":    "accidents, crimes, délits, drames",
+	"Insolite":        "histoires étonnantes, curieuses ou amusantes",
+	"Divertissement":  "musique, spectacles, livres, festivals, loisirs",
+	"Gaming":          "jeux vidéo, consoles, e-sport",
+	"Cinéma":          "films, sorties en salle, acteurs dans leurs rôles, festivals de cinéma",
+	"Télévision":      "émissions, séries, audiences, chaînes, plateformes de streaming",
+	"People":          "vie privée des célébrités : couples, naissances, décès, polémiques",
+}
+
+var topicGuide = func() string {
+	var b strings.Builder
+	for _, t := range topics.Topics {
+		if d, ok := topicDescriptions[t]; ok {
+			fmt.Fprintf(&b, "- %s : %s\n", t, d)
+		} else {
+			fmt.Fprintf(&b, "- %s\n", t)
+		}
+	}
+	return b.String()
+}()
 
 // SourceViewpoint describes how one source frames a news story, as part of
 // a Synthesis.

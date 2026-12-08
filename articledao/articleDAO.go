@@ -11,13 +11,14 @@ import (
 
 	"goquickactu/db"
 	"goquickactu/models"
+	"goquickactu/topics"
 )
 
 // SaveArticle inserts or updates an article.
 //
-// analyzed tells whether article.Keywords / article.Topic come from a
+// analyzed tells whether article.Keywords / article.Topics come from a
 // successful AI analysis. When it is false (the analysis failed), only the
-// RSS fields are written: an existing article keeps its topic and keywords
+// RSS fields are written: an existing article keeps its types and keywords
 // instead of having them wiped by a transient AI failure.
 func SaveArticle(article models.Article, analyzed bool) error {
 	conn, err := db.Connect()
@@ -37,39 +38,44 @@ func SaveArticle(article models.Article, analyzed bool) error {
 		return err
 	}
 
-	var topicID sql.NullInt64
-	if article.Topic != "" {
-		var id int64
-		err := tx.QueryRowContext(ctx, `SELECT id FROM topics WHERE name = $1`, article.Topic).Scan(&id)
-		switch {
-		case err == nil:
-			topicID = sql.NullInt64{Int64: id, Valid: true}
-		case err == sql.ErrNoRows:
-			// Unknown topic (e.g. a stale AI classification): leave the
-			// article uncategorized rather than failing the whole save.
-		default:
-			return err
-		}
+	version := 0
+	if analyzed {
+		version = topics.Version
 	}
 
 	var articleID int
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO articles (title, link, description, source_id, topic_id, published_at)
+		INSERT INTO articles (title, link, description, source_id, published_at, taxonomy_version)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (link) DO UPDATE SET
 			title = EXCLUDED.title,
 			description = EXCLUDED.description,
 			source_id = EXCLUDED.source_id,
-			topic_id = CASE WHEN $7::boolean THEN EXCLUDED.topic_id ELSE articles.topic_id END,
-			published_at = EXCLUDED.published_at
+			published_at = EXCLUDED.published_at,
+			taxonomy_version = CASE WHEN $7::boolean THEN EXCLUDED.taxonomy_version ELSE articles.taxonomy_version END
 		RETURNING id
-	`, article.Title, article.Link, article.Description, sourceID, topicID, article.PublishedAt, analyzed).Scan(&articleID)
+	`, article.Title, article.Link, article.Description, sourceID, article.PublishedAt, version, analyzed).Scan(&articleID)
 	if err != nil {
 		return err
 	}
 
 	if !analyzed {
 		return tx.Commit()
+	}
+
+	// Types: replace the previous ones, keeping the model's order (the
+	// first is the main type). Unknown names are skipped.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM article_topics WHERE article_id = $1`, articleID); err != nil {
+		return err
+	}
+	for i, name := range article.Topics {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO article_topics (article_id, topic_id, position)
+			SELECT $1, id, $3 FROM topics WHERE name = $2
+			ON CONFLICT (article_id, topic_id) DO NOTHING
+		`, articleID, name, i); err != nil {
+			return err
+		}
 	}
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM article_keywords WHERE article_id = $1`, articleID); err != nil {
@@ -100,9 +106,11 @@ func SaveArticle(article models.Article, analyzed bool) error {
 	return tx.Commit()
 }
 
-// GetAnalyzedLinks returns the links of the articles that already have
-// keywords, i.e. that a previous aggregation analyzed successfully, so the
-// aggregation can skip them instead of paying for a new AI call.
+// GetAnalyzedLinks returns the links of the articles that a previous
+// aggregation analyzed successfully under the current taxonomy
+// (topics.Version), so the aggregation can skip them instead of paying
+// for a new AI call. Articles analyzed under an older taxonomy are left
+// out, so they get analyzed again with the current types.
 func GetAnalyzedLinks() (map[string]bool, error) {
 	conn, err := db.Connect()
 	if err != nil {
@@ -113,7 +121,8 @@ func GetAnalyzedLinks() (map[string]bool, error) {
 		SELECT DISTINCT a.link
 		FROM articles a
 		JOIN article_keywords ak ON ak.article_id = a.id
-	`)
+		WHERE a.taxonomy_version = $1
+	`, topics.Version)
 	if err != nil {
 		return nil, err
 	}
@@ -139,14 +148,21 @@ const selectArticlesBase = `
 		s.name AS source,
 		s.kind,
 		s.political_leaning,
-		t.name AS topic,
 		a.published_at,
-		COALESCE(array_agg(k.name) FILTER (WHERE k.name IS NOT NULL), '{}') AS keywords
+		COALESCE((
+			SELECT array_agg(t.name ORDER BY at.position, t.name)
+			FROM article_topics at
+			JOIN topics t ON t.id = at.topic_id
+			WHERE at.article_id = a.id
+		), '{}') AS topics,
+		COALESCE((
+			SELECT array_agg(k.name ORDER BY k.name)
+			FROM article_keywords ak
+			JOIN keywords k ON k.id = ak.keyword_id
+			WHERE ak.article_id = a.id
+		), '{}') AS keywords
 	FROM articles a
 	JOIN sources s ON s.id = a.source_id
-	LEFT JOIN topics t ON t.id = a.topic_id
-	LEFT JOIN article_keywords ak ON ak.article_id = a.id
-	LEFT JOIN keywords k ON k.id = ak.keyword_id
 `
 
 func GetAllArticles() ([]models.Article, error) {
@@ -156,7 +172,6 @@ func GetAllArticles() ([]models.Article, error) {
 	}
 
 	rows, err := conn.QueryContext(context.Background(), selectArticlesBase+`
-		GROUP BY a.id, s.name, s.kind, s.political_leaning, t.name
 		ORDER BY a.published_at DESC
 	`)
 	if err != nil {
@@ -192,7 +207,6 @@ func GetArticlesByKeyword(keyword string, limit int) ([]models.Article, error) {
 			JOIN keywords k2 ON k2.id = ak2.keyword_id
 			WHERE k2.name ILIKE '%' || $1 || '%'
 		)
-		GROUP BY a.id, s.name, s.kind, s.political_leaning, t.name
 		ORDER BY a.published_at DESC
 		LIMIT $2
 	`, likeEscaper.Replace(strings.TrimSpace(keyword)), limit)
@@ -208,7 +222,6 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 	var articles []models.Article
 	for rows.Next() {
 		var article models.Article
-		var topic sql.NullString
 		if err := rows.Scan(
 			&article.Title,
 			&article.Link,
@@ -216,13 +229,12 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 			&article.Source,
 			&article.SourceType,
 			&article.PoliticalLeaning,
-			&topic,
 			&article.PublishedAt,
+			pq.Array(&article.Topics),
 			pq.Array(&article.Keywords),
 		); err != nil {
 			return nil, err
 		}
-		article.Topic = topic.String
 		articles = append(articles, article)
 	}
 
@@ -230,7 +242,8 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 }
 
 // GetArticlesBetween returns up to limit articles published in [from, to),
-// optionally restricted to one topic (topic == "" means every topic).
+// optionally restricted to articles having one type (topic == "" means
+// every type).
 //
 // When there are more than limit, they are picked in turn from each
 // source, most recent first, so that prolific feeds do not crowd out the
@@ -243,8 +256,12 @@ func GetArticlesBetween(from, to time.Time, topic string, limit int) ([]models.A
 
 	rows, err := conn.QueryContext(context.Background(), selectArticlesBase+`
 		WHERE a.published_at >= $1 AND a.published_at < $2
-		  AND ($3 = '' OR t.name = $3)
-		GROUP BY a.id, s.name, s.kind, s.political_leaning, t.name
+		  AND ($3 = '' OR EXISTS (
+			SELECT 1
+			FROM article_topics at
+			JOIN topics t ON t.id = at.topic_id
+			WHERE at.article_id = a.id AND t.name = $3
+		  ))
 		ORDER BY a.published_at DESC
 		LIMIT 1000
 	`, from, to, topic)

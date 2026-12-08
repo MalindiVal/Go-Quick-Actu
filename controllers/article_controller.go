@@ -88,11 +88,11 @@ func runAggregation() {
 
 			article := rss.MapToArticle(item, source.Name)
 
-			keywords, topic, err := ia.AnalyzeContent(article.Title + "\n\n" + article.Description)
+			keywords, types, err := ia.AnalyzeContent(article.Title + "\n\n" + article.Description)
 			ok := err == nil
 			if ok {
 				article.Keywords = keywords
-				article.Topic = topic
+				article.Topics = types
 			} else {
 				log.Printf("failed to analyze content for %s: %v", item.Link, err)
 				analysisErrors++
