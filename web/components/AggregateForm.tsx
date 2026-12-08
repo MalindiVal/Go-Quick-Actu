@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { aggregate, forgetKey, type AggregateState } from "./actions";
+import { aggregate, forgetKey, type AggregateState } from "@/lib/actions";
 import { formatTime } from "@/lib/format";
 
 const INITIAL: AggregateState = { status: "idle", message: "" };

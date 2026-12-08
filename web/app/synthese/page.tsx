@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { getSources, getSynthesis, type SourceKind } from "@/lib/api";
+import { api, type SourceKind } from "@/lib/api";
 import { axisPosition, formatShort, KINDS, synthesisHref } from "@/lib/format";
 import { ArticleImage } from "@/components/ArticleImage";
 import { Ratings } from "@/components/Ratings";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { isVideo } from "@/lib/video";
 import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
-import { CoverageBar, CoverageLegend, Empty } from "@/components/ui";
+import { ChipNav, CoverageBar, CoverageLegend, Empty, KeywordChips, PageHeader } from "@/components/ui";
 
 type Props = { searchParams: Promise<{ keyword?: string }> };
 
@@ -24,28 +23,18 @@ export default async function SynthesePage({ searchParams }: Props) {
   if (!keyword) {
     return (
       <main className="page">
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 720 }}>
-          <div className="kicker">
-            <strong>Synthèse multi-sources</strong>
-          </div>
-          <h1 className="title-xl">Un sujet, toutes les sources</h1>
-          <p className="lede muted">
-            Tape un mot-clé dans la recherche : l&apos;IA rassemble les faits que toutes les sources rapportent, puis montre comment chacune
-            les présente.
-          </p>
-        </div>
-        <div className="chips">
-          {SUGGESTIONS.map((s) => (
-            <Link key={s} href={synthesisHref(s)} className="chip">
-              {s}
-            </Link>
-          ))}
-        </div>
+        <PageHeader
+          kicker={<strong>Synthèse multi-sources</strong>}
+          title="Un sujet, toutes les sources"
+          lede="Tape un mot-clé dans la recherche : l'IA rassemble les faits que toutes les sources rapportent, puis montre comment chacune les présente."
+          maxWidth={720}
+        />
+        <ChipNav items={SUGGESTIONS.map((s) => ({ href: synthesisHref(s), label: s }))} />
       </main>
     );
   }
 
-  const [res, sources] = await Promise.all([getSynthesis(keyword), getSources()]);
+  const [res, sources] = await Promise.all([api.syntheses.byKeyword(keyword), api.sources.getAll()]);
 
   if (!res.ok) {
     return (
@@ -173,13 +162,7 @@ export default async function SynthesePage({ searchParams }: Props) {
           {related.length > 0 && (
             <section aria-labelledby="mots" className="card aside-card">
               <h2 id="mots">Mots-clés liés</h2>
-              <div className="chips">
-                {related.map((k) => (
-                  <Link key={k} href={synthesisHref(k)} className="chip" style={{ fontSize: 13, minHeight: 36 }}>
-                    {k}
-                  </Link>
-                ))}
-              </div>
+              <KeywordChips keywords={related} />
             </section>
           )}
           <section aria-labelledby="corpus">

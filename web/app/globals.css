@@ -281,3 +281,8 @@ a.rating:hover { border-color: var(--ink); color: var(--ink); }
 @media (max-width: 640px) {
   .video-grid { grid-template-columns: 1fr; }
 }
+
+/* En-tête de page (PageHeader). */
+.page-header__text { display: flex; flex-direction: column; gap: 12px; }
+.page-header--aside { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 32px; }
+.page-header--aside .page-header__text { flex: 1 1 360px; }

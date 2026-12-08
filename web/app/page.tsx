@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { getDigest, getTopics, getTrending } from "@/lib/api";
+import { api } from "@/lib/api";
 import { EDITIONS, currentEdition, editionTitle, isEdition, type EditionId } from "@/lib/editions";
 import { formatDay, formatTime, topicHref } from "@/lib/format";
 import { Stories } from "@/components/Stories";
 import { TrendStrip } from "@/components/Trends";
-import { Empty } from "@/components/ui";
+import { ChipNav, Empty } from "@/components/ui";
 
 type Props = { searchParams: Promise<{ edition?: string; date?: string }> };
 
@@ -16,9 +16,9 @@ export default async function Home({ searchParams }: Props) {
   const date = sp.date && DATE_RE.test(sp.date) ? sp.date : undefined;
 
   const [digest, topics, trending] = await Promise.all([
-    getDigest(edition, edition === "direct" ? undefined : date),
-    getTopics(),
-    getTrending(24, 10),
+    api.digests.get(edition, edition === "direct" ? undefined : date),
+    api.sources.getTopics(),
+    api.trending.press(24, 10),
   ]);
 
   const tabHref = (id: EditionId) => {
@@ -99,13 +99,7 @@ export default async function Home({ searchParams }: Props) {
           <h2 id="types" className="title-l" style={{ fontSize: 24 }}>
             Explorer par type
           </h2>
-          <div className="chips chips--scroll">
-            {topics.data.topics.map((t) => (
-              <Link key={t} href={topicHref(t)} className="chip">
-                {t}
-              </Link>
-            ))}
-          </div>
+          <ChipNav scroll items={topics.data.topics.map((t) => ({ href: topicHref(t), label: t }))} />
         </section>
       )}
     </main>

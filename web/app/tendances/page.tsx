@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { getSocialTrending, getTrending } from "@/lib/api";
+import { api } from "@/lib/api";
 import { formatShort } from "@/lib/format";
 import { TrendList } from "@/components/Trends";
 import { SocialTrends } from "@/components/SocialTrends";
-import { Empty } from "@/components/ui";
+import { ChipNav, Empty, PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Sujets tendances" };
 
@@ -20,25 +19,20 @@ type Props = { searchParams: Promise<{ heures?: string }> };
 export default async function TrendsPage({ searchParams }: Props) {
   const sp = await searchParams;
   const hours = PERIODS.find((p) => String(p.hours) === sp.heures)?.hours ?? 24;
-  const [res, social] = await Promise.all([getTrending(hours, 25), getSocialTrending()]);
+  const [res, social] = await Promise.all([api.trending.press(hours, 25), api.trending.social()]);
 
   return (
     <main className="page">
-      <section className="divider" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "20px 32px" }}>
-        <div style={{ flex: "1 1 360px", display: "flex", flexDirection: "column", gap: 12 }}>
-          <h1 className="title-xl">Sujets tendances</h1>
-          <p className="lede muted">
-            Les sujets dont parlent plusieurs sources à la fois, plus que d&apos;habitude. Chacun mène à sa synthèse multi-sources.
-          </p>
-        </div>
-        <nav aria-label="Période" className="chips">
-          {PERIODS.map((p) => (
-            <Link key={p.hours} href={"/tendances?heures=" + p.hours} className="chip" aria-current={p.hours === hours ? "page" : undefined}>
-              {p.label}
-            </Link>
-          ))}
-        </nav>
-      </section>
+      <PageHeader
+        title="Sujets tendances"
+        lede="Les sujets dont parlent plusieurs sources à la fois, plus que d'habitude. Chacun mène à sa synthèse multi-sources."
+        aside={
+          <ChipNav
+            label="Période"
+            items={PERIODS.map((p) => ({ href: "/tendances?heures=" + p.hours, label: p.label, current: p.hours === hours }))}
+          />
+        }
+      />
 
       {!res.ok ? (
         <Empty title="Impossible de charger les tendances">{res.error}</Empty>

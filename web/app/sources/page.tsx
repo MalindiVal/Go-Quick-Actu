@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getSources, type Source } from "@/lib/api";
+import { api, type Source } from "@/lib/api";
 import { KINDS, KIND_LABEL, topicHref } from "@/lib/format";
-import { Empty, KindTag } from "@/components/ui";
+import { Empty, KindTag, PageHeader } from "@/components/ui";
 
 // Rendue à la demande : au build, l'API n'est pas forcément joignable.
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sources" };
 
 export default async function SourcesPage() {
-  const res = await getSources();
+  const res = await api.sources.getAll();
   if (!res.ok)
     return (
       <main className="page">
@@ -21,14 +21,13 @@ export default async function SourcesPage() {
   const { sources, note } = res.data;
   return (
     <main className="page">
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 760 }}>
-        <h1 className="title-xl">Les {sources.length} sources</h1>
-        <p className="lede muted">
-          Médias généralistes, presse d'investigation, presse spécialisée, institutions, réseaux sociaux et partis politiques. Les titres et partis qui ne publient pas
-          de flux RSS accessible ne peuvent pas être suivis.
-        </p>
+      <PageHeader
+        title={`Les ${sources.length} sources`}
+        lede="Médias généralistes, presse d'investigation, chaînes vidéo, presse spécialisée, institutions, réseaux sociaux et partis politiques. Les titres et partis qui ne publient pas de flux RSS accessible ne peuvent pas être suivis."
+        maxWidth={760}
+      >
         <div className="note note--sand">{note}</div>
-      </div>
+      </PageHeader>
       {groups(sources).map((g) => (
         <section key={g.id} aria-labelledby={"g-" + g.id} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <h2 id={"g-" + g.id} className="section-title">
