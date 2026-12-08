@@ -75,7 +75,8 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 ├── trending/           # Calcul des sujets tendances à partir des mots-clés
 ├── ratings/            # Notes IMDb, Metacritic, OpenCritic des œuvres (OMDb, OpenCritic, RAWG)
 ├── socialtrends/       # Tendances hors presse (Google Trends, Reddit) et rapprochement avec la presse
-├── sources/             # Liste des sources agrégées et leur type (source de vérité)
+├── sources/             # Chargement et validation de la liste des sources
+│   └── sources.json     # Liste des sources agrégées (source de vérité)
 ├── topics/              # Liste des types d'actualité (source de vérité)
 ├── models/              # Modèle Article
 └── web/                 # Front Next.js (éditions, tendances, synthèses, types, sources)
@@ -185,6 +186,7 @@ cp .env.example .env
 | `OMDB_API_KEY` | Notes IMDb, Metacritic et Rotten Tomatoes des films et séries ([clé gratuite](https://www.omdbapi.com/apikey.aspx)) | sans elle, pas de notes de films |
 | `OPENCRITIC_API_KEY` | Notes OpenCritic des jeux (API officielle sur RapidAPI) | sans elle, pas de note OpenCritic |
 | `RAWG_API_KEY` | Notes Metacritic des jeux ([clé gratuite](https://rawg.io/apidocs)) | sans elle, pas de note Metacritic des jeux |
+| `SOURCES_FILE` | Fichier JSON des sources qui remplace la liste intégrée au binaire (Docker Compose y monte `sources/sources.json`) | la liste `sources/sources.json` intégrée à la compilation |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Application Reddit gratuite de type « script » ([reddit.com/prefs/apps](https://www.reddit.com/prefs/apps)), pour les tendances Reddit | sans elles, Reddit n'est pas suivi |
 | `REDDIT_SUBREDDITS` | Communautés suivies, séparées par des virgules | `france` |
 | `REDDIT_USER_AGENT` | User-Agent envoyé à Reddit, idéalement avec votre pseudo | `server:goquickactu:1.0` |
@@ -335,6 +337,35 @@ Exemple de réponse :
 ```
 
 La génération prend plusieurs minutes avec l'IA locale (environ 3 minutes pour 20 articles sur un GPU intégré).
+
+### Changement de la liste des sources
+
+Les sources sont dans [`sources/sources.json`](sources/sources.json) :
+
+```json
+{
+  "sources": [
+    {
+      "name": "Le Monde",
+      "type": "media",
+      "url": "https://www.lemonde.fr/rss/une.xml",
+      "political_leaning": "Centre gauche"
+    }
+  ]
+}
+```
+
+| Champ | Obligatoire | Valeur |
+|---|---|---|
+| `name` | oui | nom affiché, unique |
+| `type` | oui | `media`, `official`, `social` ou `party` |
+| `url` | oui | flux RSS/Atom en `http(s)`, unique. Chaîne YouTube : `https://www.youtube.com/feeds/videos.xml?channel_id=UC…` |
+| `political_leaning` | non | orientation affichée à côté de la source |
+| `specialty` | non | presse spécialisée : un des types d'actualité (`GET /topics`) |
+| `investigative` | non | `true` pour la presse d'investigation |
+| `video` | non | `true` pour une chaîne YouTube (page `/videos`) |
+
+Le fichier est vérifié au démarrage : un champ mal orthographié, un type inconnu ou un doublon arrête l'API avec la raison. Avec Docker Compose, il est monté dans le conteneur : `docker compose restart app` suffit pour prendre en compte une modification. Sans Docker, relancer l'API, ou donner un autre fichier avec `SOURCES_FILE`. Une source retirée du fichier n'est plus lue, mais ses articles déjà enregistrés restent.
 
 ### Changement de la liste des types
 

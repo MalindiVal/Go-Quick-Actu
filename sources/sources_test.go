@@ -63,3 +63,37 @@ func TestVideoSourcesAreYouTubeMedia(t *testing.T) {
 		}
 	}
 }
+
+func TestEmbeddedFileLoads(t *testing.T) {
+	list, err := Parse(embedded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != len(FeedSources) || len(list) < 50 {
+		t.Errorf("%d sources lues", len(list))
+	}
+}
+
+func TestParseRejects(t *testing.T) {
+	cases := map[string]string{
+		"vide":            `{"sources": []}`,
+		"champ inconnu":   `{"sources": [{"name": "A", "type": "media", "url": "https://a.fr/rss", "politcal_leaning": "x"}]}`,
+		"sans nom":        `{"sources": [{"type": "media", "url": "https://a.fr/rss"}]}`,
+		"type inconnu":    `{"sources": [{"name": "A", "type": "blog", "url": "https://a.fr/rss"}]}`,
+		"url invalide":    `{"sources": [{"name": "A", "type": "media", "url": "ftp://a.fr/rss"}]}`,
+		"nom en double":   `{"sources": [{"name": "A", "type": "media", "url": "https://a.fr/1"}, {"name": "A", "type": "media", "url": "https://a.fr/2"}]}`,
+		"flux en double":  `{"sources": [{"name": "A", "type": "media", "url": "https://a.fr/1"}, {"name": "B", "type": "media", "url": "https://a.fr/1"}]}`,
+		"spécialité":      `{"sources": [{"name": "A", "type": "media", "url": "https://a.fr/1", "specialty": "Tricot"}]}`,
+		"vidéo non média": `{"sources": [{"name": "A", "type": "social", "url": "https://a.fr/1", "video": true}]}`,
+	}
+	for name, data := range cases {
+		if _, err := Parse([]byte(data)); err == nil {
+			t.Errorf("%s : accepté", name)
+		}
+	}
+	ok := `{"sources": [{"name": "A", "type": "media", "url": "https://a.fr/1", "political_leaning": "Centre", "video": true}]}`
+	list, err := Parse([]byte(ok))
+	if err != nil || len(list) != 1 || list[0].URL != "https://a.fr/1" || !list[0].Video {
+		t.Errorf("source valide : %+v, %v", list, err)
+	}
+}

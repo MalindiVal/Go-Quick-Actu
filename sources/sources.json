@@ -1,0 +1,461 @@
+{
+  "sources": [
+    {
+      "name": "France Info",
+      "type": "media",
+      "url": "https://www.franceinfo.fr/france.rss",
+      "political_leaning": "Service public - ligne éditoriale neutre"
+    },
+    {
+      "name": "Le Figaro",
+      "type": "media",
+      "url": "https://www.lefigaro.fr/rss/figaro_actualites.xml",
+      "political_leaning": "Droite"
+    },
+    {
+      "name": "Le Monde",
+      "type": "media",
+      "url": "https://www.lemonde.fr/rss/une.xml",
+      "political_leaning": "Centre gauche"
+    },
+    {
+      "name": "Libération",
+      "type": "media",
+      "url": "https://www.liberation.fr/arc/outboundfeeds/rss/?outputType=xml",
+      "political_leaning": "Gauche"
+    },
+    {
+      "name": "20 Minutes",
+      "type": "media",
+      "url": "https://www.20minutes.fr/feeds/rss-une.xml",
+      "political_leaning": "Généraliste - ligne éditoriale peu marquée"
+    },
+    {
+      "name": "L'Express",
+      "type": "media",
+      "url": "https://www.lexpress.fr/arc/outboundfeeds/rss/alaune.xml",
+      "political_leaning": "Centre droit"
+    },
+    {
+      "name": "BFM TV",
+      "type": "media",
+      "url": "https://www.bfmtv.com/rss/news-24-7/",
+      "political_leaning": "Généraliste - ligne éditoriale souvent qualifiée de centre droit"
+    },
+    {
+      "name": "France 24",
+      "type": "media",
+      "url": "https://www.france24.com/fr/rss",
+      "political_leaning": "Service public - ligne éditoriale neutre"
+    },
+    {
+      "name": "RFI",
+      "type": "media",
+      "url": "https://www.rfi.fr/fr/rss",
+      "political_leaning": "Service public - ligne éditoriale neutre"
+    },
+    {
+      "name": "Ouest-France",
+      "type": "media",
+      "url": "https://www.ouest-france.fr/rss-en-continu.xml",
+      "political_leaning": "Centre - presse régionale, ligne modérée"
+    },
+    {
+      "name": "Jeuxvideo.com",
+      "type": "media",
+      "url": "https://www.jeuxvideo.com/rss/rss.xml",
+      "political_leaning": "Presse jeux vidéo - ligne non politique",
+      "specialty": "Gaming"
+    },
+    {
+      "name": "Gamekult",
+      "type": "media",
+      "url": "https://www.gamekult.com/feed.xml",
+      "political_leaning": "Presse jeux vidéo - ligne non politique",
+      "specialty": "Gaming"
+    },
+    {
+      "name": "La Tribune",
+      "type": "media",
+      "url": "https://www.latribune.fr/feed.xml",
+      "political_leaning": "Presse économique - libérale, centre droit",
+      "specialty": "Économie"
+    },
+    {
+      "name": "Challenges",
+      "type": "media",
+      "url": "https://www.challenges.fr/rss.xml",
+      "political_leaning": "Presse économique - centre, ligne sociale-libérale",
+      "specialty": "Économie"
+    },
+    {
+      "name": "Alternatives Économiques",
+      "type": "media",
+      "url": "https://www.alternatives-economiques.fr/rss.xml",
+      "political_leaning": "Presse économique - gauche, économie sociale",
+      "specialty": "Économie"
+    },
+    {
+      "name": "Public",
+      "type": "media",
+      "url": "https://www.public.fr/feed",
+      "political_leaning": "Presse people - ligne non politique",
+      "specialty": "People"
+    },
+    {
+      "name": "Closer",
+      "type": "media",
+      "url": "https://www.closermag.fr/rss",
+      "political_leaning": "Presse people - ligne non politique",
+      "specialty": "People"
+    },
+    {
+      "name": "L'Équipe",
+      "type": "media",
+      "url": "https://dwh.lequipe.fr/api/edito/rss?path=/",
+      "political_leaning": "Presse sportive - ligne non politique",
+      "specialty": "Sport"
+    },
+    {
+      "name": "RMC Sport",
+      "type": "media",
+      "url": "https://rmcsport.bfmtv.com/rss/fil-sport/",
+      "political_leaning": "Presse sportive - ligne non politique",
+      "specialty": "Sport"
+    },
+    {
+      "name": "Numerama",
+      "type": "media",
+      "url": "https://www.numerama.com/feed/",
+      "political_leaning": "Presse tech - ligne non politique",
+      "specialty": "Sciences & Tech"
+    },
+    {
+      "name": "01net",
+      "type": "media",
+      "url": "https://www.01net.com/actualites/feed/",
+      "political_leaning": "Presse tech - ligne non politique",
+      "specialty": "Sciences & Tech"
+    },
+    {
+      "name": "Sciences et Avenir",
+      "type": "media",
+      "url": "https://www.sciencesetavenir.fr/rss.xml",
+      "political_leaning": "Presse scientifique - ligne non politique",
+      "specialty": "Sciences & Tech"
+    },
+    {
+      "name": "Le Quotidien du Médecin",
+      "type": "media",
+      "url": "https://www.lequotidiendumedecin.fr/rss.xml",
+      "political_leaning": "Presse médicale professionnelle - ligne non politique",
+      "specialty": "Santé"
+    },
+    {
+      "name": "Reporterre",
+      "type": "media",
+      "url": "https://reporterre.net/spip.php?page=backend",
+      "political_leaning": "Presse écologiste - gauche",
+      "specialty": "Environnement"
+    },
+    {
+      "name": "Novethic",
+      "type": "media",
+      "url": "https://www.novethic.fr/feed",
+      "political_leaning": "Presse finance durable et RSE - ligne non politique",
+      "specialty": "Environnement"
+    },
+    {
+      "name": "Courrier international",
+      "type": "media",
+      "url": "https://www.courrierinternational.com/feed/all/rss.xml",
+      "political_leaning": "Revue de presse étrangère - centre gauche",
+      "specialty": "International"
+    },
+    {
+      "name": "Actu17",
+      "type": "media",
+      "url": "https://actu17.fr/feed/",
+      "political_leaning": "Faits divers et sécurité - proche des sources policières",
+      "specialty": "Faits divers"
+    },
+    {
+      "name": "AlloCiné",
+      "type": "media",
+      "url": "https://www.allocine.fr/rss/news-cine.xml",
+      "political_leaning": "Presse cinéma - ligne non politique",
+      "specialty": "Cinéma"
+    },
+    {
+      "name": "Écran Large",
+      "type": "media",
+      "url": "https://www.ecranlarge.com/rss",
+      "political_leaning": "Presse cinéma et séries - ligne non politique",
+      "specialty": "Cinéma"
+    },
+    {
+      "name": "Télé-Loisirs",
+      "type": "media",
+      "url": "https://www.programme-tv.net/rss/news.xml",
+      "political_leaning": "Presse télé - ligne non politique",
+      "specialty": "Télévision"
+    },
+    {
+      "name": "Konbini",
+      "type": "media",
+      "url": "https://www.konbini.com/fr/feed/",
+      "political_leaning": "Média pop culture - ligne non politique",
+      "specialty": "Divertissement"
+    },
+    {
+      "name": "Mediapart",
+      "type": "media",
+      "url": "https://www.mediapart.fr/articles/feed",
+      "political_leaning": "Investigation - gauche",
+      "investigative": true
+    },
+    {
+      "name": "Le Canard enchaîné",
+      "type": "media",
+      "url": "https://www.lecanardenchaine.fr/rss/index.xml",
+      "political_leaning": "Investigation et satire - indépendant, critique de tous les pouvoirs",
+      "investigative": true
+    },
+    {
+      "name": "Disclose",
+      "type": "media",
+      "url": "https://disclose.ngo/feed",
+      "political_leaning": "Investigation - ONG de journalisme, ligne critique (gauche)",
+      "investigative": true
+    },
+    {
+      "name": "Blast",
+      "type": "media",
+      "url": "https://api.blast-info.fr/rss.xml",
+      "political_leaning": "Investigation - gauche radicale",
+      "investigative": true
+    },
+    {
+      "name": "Off Investigation",
+      "type": "media",
+      "url": "https://www.off-investigation.fr/feed/",
+      "political_leaning": "Investigation - gauche",
+      "investigative": true
+    },
+    {
+      "name": "StreetPress",
+      "type": "media",
+      "url": "https://www.streetpress.com/rss.xml",
+      "political_leaning": "Investigation et reportage - gauche",
+      "investigative": true
+    },
+    {
+      "name": "Basta!",
+      "type": "media",
+      "url": "https://basta.media/spip.php?page=backend",
+      "political_leaning": "Investigation - gauche, mouvements sociaux et écologie",
+      "investigative": true
+    },
+    {
+      "name": "Les Jours",
+      "type": "media",
+      "url": "https://lesjours.fr/rss.xml",
+      "political_leaning": "Investigation au long cours - centre gauche",
+      "investigative": true
+    },
+    {
+      "name": "Mediacités",
+      "type": "media",
+      "url": "https://www.mediacites.fr/feed/",
+      "political_leaning": "Investigation locale (Lille, Lyon, Nantes, Toulouse) - indépendant",
+      "investigative": true
+    },
+    {
+      "name": "Splann!",
+      "type": "media",
+      "url": "https://splann.org/feed/",
+      "political_leaning": "Investigation locale (Bretagne) - indépendant",
+      "investigative": true
+    },
+    {
+      "name": "Marsactu",
+      "type": "media",
+      "url": "https://marsactu.fr/feed/",
+      "political_leaning": "Investigation locale (Marseille) - indépendant",
+      "investigative": true
+    },
+    {
+      "name": "Le Poulpe",
+      "type": "media",
+      "url": "https://www.lepoulpe.info/feed/",
+      "political_leaning": "Investigation locale (Normandie) - indépendant",
+      "investigative": true
+    },
+    {
+      "name": "HugoDécrypte",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCAcAnMF0OrCtUep3Y4M-ZPw",
+      "political_leaning": "Média vidéo en ligne - ligne éditoriale peu marquée",
+      "video": true
+    },
+    {
+      "name": "Brut",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSKdvgqdnj72_SLggp7BDTg",
+      "political_leaning": "Média vidéo en ligne - souvent qualifié de progressiste",
+      "video": true
+    },
+    {
+      "name": "Le Média",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCT67YOMntJxfRnO_9bXDpvw",
+      "political_leaning": "Gauche radicale",
+      "video": true
+    },
+    {
+      "name": "Thinkerview",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCQgWpmt02UtJkyO32HGUASQ",
+      "political_leaning": "Entretiens longs - indépendant, invités de tous bords",
+      "video": true
+    },
+    {
+      "name": "Arte",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCwI-JbGNsojunnHbFAc0M4Q",
+      "political_leaning": "Service public franco-allemand - ligne éditoriale neutre",
+      "video": true
+    },
+    {
+      "name": "Euronews",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCW2QcKZiU8aUGg4yxCIditg",
+      "political_leaning": "Chaîne d'information européenne - ligne éditoriale neutre",
+      "video": true
+    },
+    {
+      "name": "Le Monde (vidéo)",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCYpRDnhk5H8h16jpS84uqsA",
+      "political_leaning": "Centre gauche",
+      "video": true
+    },
+    {
+      "name": "franceinfo (vidéo)",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCO6K_kkdP-lnSCiO3tPx7WA",
+      "political_leaning": "Service public - ligne éditoriale neutre",
+      "video": true
+    },
+    {
+      "name": "France 24 (vidéo)",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCCPCZNChQdGa9EkATeye4g",
+      "political_leaning": "Service public - ligne éditoriale neutre",
+      "video": true
+    },
+    {
+      "name": "BFM TV (vidéo)",
+      "type": "media",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCXwDLMDV86ldKoFVc_g8P0g",
+      "political_leaning": "Généraliste - ligne éditoriale souvent qualifiée de centre droit",
+      "video": true
+    },
+    {
+      "name": "Assemblée nationale",
+      "type": "official",
+      "url": "https://www.assemblee-nationale.fr/dyn/rss/communiques-de-presse.xml",
+      "political_leaning": "Institutionnel - communication officielle"
+    },
+    {
+      "name": "Sénat",
+      "type": "official",
+      "url": "https://www.senat.fr/rss/presse.rss",
+      "political_leaning": "Institutionnel - communication officielle"
+    },
+    {
+      "name": "Conseil constitutionnel",
+      "type": "official",
+      "url": "https://www.conseil-constitutionnel.fr/flux/rss.xml",
+      "political_leaning": "Institutionnel - communication officielle"
+    },
+    {
+      "name": "Ministère de l'Économie",
+      "type": "official",
+      "url": "https://www.economie.gouv.fr/rss/toutesactualites",
+      "political_leaning": "Institutionnel - communication officielle"
+    },
+    {
+      "name": "Ministère de la Transition écologique",
+      "type": "official",
+      "url": "https://ecologie.gouv.fr/rss-presse.xml",
+      "political_leaning": "Institutionnel - communication officielle"
+    },
+    {
+      "name": "INSEE",
+      "type": "official",
+      "url": "https://www.insee.fr/fr/flux/1",
+      "political_leaning": "Institutionnel - statistique publique"
+    },
+    {
+      "name": "Mastodon #actualite",
+      "type": "social",
+      "url": "https://piaille.fr/tags/actualite.rss",
+      "political_leaning": "Réseau social - publications d'utilisateurs, non vérifiées"
+    },
+    {
+      "name": "Mastodon #politique",
+      "type": "social",
+      "url": "https://piaille.fr/tags/politique.rss",
+      "political_leaning": "Réseau social - publications d'utilisateurs, non vérifiées"
+    },
+    {
+      "name": "Lemmy c/france",
+      "type": "social",
+      "url": "https://jlai.lu/feeds/c/france.xml",
+      "political_leaning": "Réseau social - publications d'utilisateurs, non vérifiées"
+    },
+    {
+      "name": "Lutte ouvrière",
+      "type": "party",
+      "url": "https://www.lutte-ouvriere.org/rss.xml",
+      "political_leaning": "Extrême gauche"
+    },
+    {
+      "name": "La France insoumise",
+      "type": "party",
+      "url": "https://lafranceinsoumise.fr/category/communiques/feed/",
+      "political_leaning": "Gauche radicale"
+    },
+    {
+      "name": "Parti socialiste",
+      "type": "party",
+      "url": "https://www.parti-socialiste.fr/feed",
+      "political_leaning": "Gauche - social-démocratie"
+    },
+    {
+      "name": "Les Écologistes",
+      "type": "party",
+      "url": "https://lesecologistes.fr/rss.xml",
+      "political_leaning": "Gauche - écologie politique"
+    },
+    {
+      "name": "MoDem",
+      "type": "party",
+      "url": "https://www.mouvementdemocrate.fr/rss.xml",
+      "political_leaning": "Centre"
+    },
+    {
+      "name": "Les Républicains",
+      "type": "party",
+      "url": "https://republicains.fr/feed/",
+      "political_leaning": "Droite"
+    },
+    {
+      "name": "Debout la France",
+      "type": "party",
+      "url": "https://www.debout-la-france.fr/feed",
+      "political_leaning": "Droite souverainiste"
+    }
+  ]
+}

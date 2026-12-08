@@ -87,6 +87,11 @@ services:
       DB_SSLMODE: disable
       OLLAMA_HOST: ${DOCKER_OLLAMA_HOST:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      # Liste des sources lue au démarrage : modifier sources/sources.json
+      # puis « docker compose restart app », sans reconstruire l'image.
+      SOURCES_FILE: /app/sources.json
+    volumes:
+      - ./sources/sources.json:/app/sources.json:ro
     extra_hosts:
       # Nécessaire sous Linux ; Docker Desktop le fournit déjà.
       - "host.docker.internal:host-gateway"
