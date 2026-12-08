@@ -8,3 +8,6 @@
 *.exe
 *.test
 *.out
+
+# Le front Next.js a sa propre image (web/Dockerfile).
+web
