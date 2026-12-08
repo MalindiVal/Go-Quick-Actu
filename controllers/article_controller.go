@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -46,6 +47,10 @@ func AggregateArticles(c *gin.Context) {
 // INSEE's, list hundreds of entries, and each new one costs a model call.
 const defaultMaxItemsPerFeed = 20
 
+// maxBackfillPageFetches bounds, per run, the article pages downloaded to
+// find the image of articles analyzed before images were collected.
+const maxBackfillPageFetches = 300
+
 func maxItemsPerFeed() int {
 	if n, err := strconv.Atoi(os.Getenv("MAX_ITEMS_PER_FEED")); err == nil && n > 0 {
 		return n
@@ -65,7 +70,13 @@ func runAggregation() {
 		return
 	}
 
-	var saved, skipped, analysisErrors, errorsCount int
+	imageless, err := articledao.GetImagelessLinks()
+	if err != nil {
+		log.Printf("aggregation: failed to load articles without image: %v", err)
+		imageless = map[string]bool{}
+	}
+
+	var saved, skipped, analysisErrors, errorsCount, imagesAdded, pageFetches int
 	maxItems := maxItemsPerFeed()
 
 	for _, source := range sources.FeedSources {
@@ -81,18 +92,43 @@ func runAggregation() {
 		}
 
 		for _, item := range items {
-			if item.Link == "" || analyzed[item.Link] {
+			if item.Link == "" {
+				skipped++
+				continue
+			}
+			if analyzed[item.Link] {
+				// Already analyzed: only give it the image it lacks, without
+				// calling the AI again.
+				if imageless[item.Link] {
+					image := rss.ItemImage(item)
+					if image == "" && source.Kind == sources.KindMedia && pageFetches < maxBackfillPageFetches {
+						pageFetches++
+						image = rss.PageImage(context.Background(), item.Link)
+					}
+					if image != "" {
+						if err := articledao.SetArticleImage(item.Link, image); err == nil {
+							imagesAdded++
+						}
+					}
+					delete(imageless, item.Link)
+				}
 				skipped++
 				continue
 			}
 
 			article := rss.MapToArticle(item, source.Name)
+			// Feeds without pictures: the share image of the article page.
+			// Only for the press: on a social post or an institution's
+			// page, it is an avatar or a logo.
+			if article.Image == "" && source.Kind == sources.KindMedia {
+				article.Image = rss.PageImage(context.Background(), item.Link)
+			}
 
-			keywords, topic, err := ia.AnalyzeContent(article.Title + "\n\n" + article.Description)
+			keywords, types, err := ia.AnalyzeContent(article.Title + "\n\n" + article.Description)
 			ok := err == nil
 			if ok {
 				article.Keywords = keywords
-				article.Topic = topic
+				article.Topics = types
 			} else {
 				log.Printf("failed to analyze content for %s: %v", item.Link, err)
 				analysisErrors++
@@ -110,8 +146,10 @@ func runAggregation() {
 		}
 	}
 
-	log.Printf("aggregation done in %s: %d saved, %d already analyzed (skipped), %d analysis errors, %d other errors",
-		time.Since(start).Round(time.Second), saved, skipped, analysisErrors, errorsCount)
+	rateWorks()
+
+	log.Printf("aggregation done in %s: %d saved, %d already analyzed (skipped), %d images added to existing articles, %d analysis errors, %d other errors",
+		time.Since(start).Round(time.Second), saved, skipped, imagesAdded, analysisErrors, errorsCount)
 }
 
 func GetArticles(c *gin.Context) {

@@ -1,7 +1,7 @@
 // Package ia analyzes article content (keywords, topic classification) and
-// synthesizes multi-source coverage of a news story. By default it uses a
-// local model served by Ollama, with Claude and OpenAI as optional
-// fallbacks (see providerChain).
+// synthesizes multi-source coverage of a news story. By default it uses
+// only a local model served by Ollama; Claude and OpenAI are opt-in (see
+// providerChain).
 package ia
 
 import (
@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -35,9 +36,12 @@ var (
 )
 
 // providerChain returns the models to try, in order. IA_PROVIDER picks the
-// primary one ("local" by default, or "claude"/"openai"); the others follow
-// as fallbacks, but only when their API key is configured, so a purely
-// local setup never tries to reach a cloud API.
+// primary one ("local" by default, or "claude"/"openai").
+//
+// By default only the local model is used: no content leaves the machine,
+// even when a cloud API key is present in the environment. Cloud models
+// are added as fallbacks only with IA_FALLBACK=true, and then only those
+// whose API key is configured.
 func providerChain() []provider {
 	primary := strings.ToLower(strings.TrimSpace(os.Getenv("IA_PROVIDER")))
 
@@ -51,6 +55,9 @@ func providerChain() []provider {
 		chain = []provider{localProvider}
 	}
 
+	if !cloudFallback() {
+		return chain
+	}
 	if primary != "claude" && os.Getenv("ANTHROPIC_API_KEY") != "" {
 		chain = append(chain, claudeProvider)
 	}
@@ -58,6 +65,13 @@ func providerChain() []provider {
 		chain = append(chain, openaiProvider)
 	}
 	return chain
+}
+
+// cloudFallback reports whether IA_FALLBACK allows falling back to a cloud
+// model when the primary one fails. Off unless explicitly enabled.
+func cloudFallback() bool {
+	on, _ := strconv.ParseBool(strings.TrimSpace(os.Getenv("IA_FALLBACK")))
+	return on
 }
 
 // askWithFallback tries each provider of providerChain in order, logging
@@ -103,47 +117,113 @@ func askWithFallback(timeout time.Duration, prompt string, maxTokens int64, effo
 
 type analysisResponse struct {
 	Keywords []string `json:"keywords"`
-	Topic    string   `json:"topic"`
+	Topics   []string `json:"topics"`
 }
 
-// AnalyzeContent extracts 5 keywords from content and classifies it into
-// one of the known news topics (topics.Topics), in a single model call.
-// If the model returns a topic outside that fixed list, topic comes back
-// empty rather than erroring, since the caller treats "uncategorized" as
-// a valid, tolerated outcome.
-func AnalyzeContent(content string) (keywords []string, topic string, err error) {
+// KeywordsPerArticle is how many keywords the model extracts from each
+// article. Keywords are what GET /synthesis matches a query against, so
+// more of them (people, places, organizations, themes) let more articles
+// of the same story be gathered.
+const KeywordsPerArticle = 10
 
+// AnalyzeContent extracts KeywordsPerArticle keywords from content and
+// classifies it into 1 to topics.MaxPerArticle of the known news types
+// (topics.Topics), main type first, in a single model call. Types outside
+// that fixed list are dropped rather than erroring: an article with no
+// type is a tolerated outcome.
+func AnalyzeContent(content string) (keywords []string, types []string, err error) {
+	n := strconv.Itoa(KeywordsPerArticle)
 	prompt := `
 Tu es un assistant qui analyse un article de presse.
-Extrait exactement 5 mots-clés pertinents et classe l'article dans EXACTEMENT
-un des sujets suivants : ` + strings.Join(topics.Topics, ", ") + `
+1. Extrais ` + n + ` mots-clés pertinents, du plus au moins important :
+   - les personnes, lieux, organisations et événements nommés dans l'article ;
+   - puis les thèmes abordés (ex. "budget", "réforme des retraites").
+   Chaque mot-clé fait 1 à 3 mots, en minuscules sauf les noms propres,
+   sans doublon ni synonyme d'un autre mot-clé.
+2. Classe l'article dans 1 à ` + strconv.Itoa(topics.MaxPerArticle) + ` types de la liste
+   ci-dessous, le principal en premier. N'ajoute un 2e ou 3e type que s'il
+   correspond vraiment à l'article (ex. une série adaptée d'un jeu vidéo :
+   "Télévision", "Gaming").
+
+Types (utilise exactement ces noms) :
+` + topicGuide + `
 
 Réponds UNIQUEMENT en JSON valide au format :
 {
-  "keywords": ["mot1", "mot2", "mot3", "mot4", "mot5"],
-  "topic": "un des sujets ci-dessus"
+  "keywords": ["mot-clé 1", "mot-clé 2", "...", "mot-clé ` + n + `"],
+  "topics": ["type principal", "type secondaire éventuel"]
 }
 
 Article :
 ` + content
 
 	var parsed analysisResponse
-	if err := askWithFallback(2*time.Minute, prompt, 4096, anthropic.BetaOutputConfigEffortLow, &parsed); err != nil {
-		return nil, "", err
+	// 5 minutes: on CPU, a local model busy with a synthesis or a digest
+	// makes the analysis wait its turn.
+	if err := askWithFallback(5*time.Minute, prompt, 4096, anthropic.BetaOutputConfigEffortLow, &parsed); err != nil {
+		return nil, nil, err
 	}
 
-	for i := range parsed.Keywords {
-		parsed.Keywords[i] = strings.TrimSpace(parsed.Keywords[i])
+	types = topics.Normalize(parsed.Topics)
+	if len(types) < len(parsed.Topics) {
+		log.Printf("model returned types %q, kept %q", parsed.Topics, types)
 	}
 
-	parsed.Topic = strings.TrimSpace(parsed.Topic)
-	if !topics.IsValid(parsed.Topic) {
-		log.Printf("model returned unknown topic %q, leaving article uncategorized", parsed.Topic)
-		parsed.Topic = ""
-	}
-
-	return parsed.Keywords, parsed.Topic, nil
+	return normalizeKeywords(parsed.Keywords), types, nil
 }
+
+// normalizeKeywords trims the model's keywords and drops empty ones and
+// duplicates (case-insensitive), keeping order and at most
+// KeywordsPerArticle: a small model does not always respect the count.
+func normalizeKeywords(raw []string) []string {
+	out := make([]string, 0, KeywordsPerArticle)
+	seen := map[string]bool{}
+	for _, k := range raw {
+		k = strings.Join(strings.Fields(k), " ")
+		key := strings.ToLower(k)
+		if k == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, k)
+		if len(out) == KeywordsPerArticle {
+			break
+		}
+	}
+	return out
+}
+
+// topicDescriptions helps the model tell close types apart. Every type of
+// topics.Topics should have one (topicGuide falls back to the bare name).
+var topicDescriptions = map[string]string{
+	"Politique":       "vie politique, gouvernement, élections, partis, Parlement",
+	"Économie":        "entreprises, emploi, budget, finances, prix, consommation",
+	"International":   "actualité des autres pays, relations internationales, conflits",
+	"Société":         "éducation, justice, logement, transports, faits de société",
+	"Santé":           "médecine, hôpital, maladies, santé publique",
+	"Sciences & Tech": "recherche, espace, numérique, intelligence artificielle",
+	"Environnement":   "climat, écologie, énergie, biodiversité, météo extrême",
+	"Sport":           "compétitions, clubs, athlètes, résultats",
+	"Faits divers":    "accidents, crimes, délits, drames",
+	"Insolite":        "histoires étonnantes, curieuses ou amusantes",
+	"Divertissement":  "musique, spectacles, livres, festivals, loisirs",
+	"Gaming":          "jeux vidéo, consoles, e-sport",
+	"Cinéma":          "films, sorties en salle, acteurs dans leurs rôles, festivals de cinéma",
+	"Télévision":      "émissions, séries, audiences, chaînes, plateformes de streaming",
+	"People":          "vie privée des célébrités : couples, naissances, décès, polémiques",
+}
+
+var topicGuide = func() string {
+	var b strings.Builder
+	for _, t := range topics.Topics {
+		if d, ok := topicDescriptions[t]; ok {
+			fmt.Fprintf(&b, "- %s : %s\n", t, d)
+		} else {
+			fmt.Fprintf(&b, "- %s\n", t)
+		}
+	}
+	return b.String()
+}()
 
 // SourceViewpoint describes how one source frames a news story, as part of
 // a Synthesis.

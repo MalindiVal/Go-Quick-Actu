@@ -97,6 +97,20 @@ services:
         condition: service_completed_successfully
         required: false
 
+  # Front Next.js, sur http://localhost:3000. Il appelle l'API côté
+  # serveur, par le réseau Docker.
+  web:
+    build: ./web
+    image: go-quick-actu-web:local
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      API_URL: http://app:8080
+    depends_on:
+      app:
+        condition: service_started
+
   # Automatisation : agrégation planifiée et synthèse à la demande.
   # Interface sur http://localhost:5678 (créer le compte au premier accès,
   # puis activer les workflows importés).

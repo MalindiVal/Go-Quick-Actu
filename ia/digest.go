@@ -11,6 +11,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go"
 
 	"goquickactu/models"
+	"goquickactu/topics"
 )
 
 // maxDigestDescriptionRunes keeps each article short in a digest prompt,
@@ -30,6 +31,7 @@ type DigestArticle struct {
 	Title  string `json:"title"`
 	Link   string `json:"link"`
 	Source string `json:"source"`
+	Image  string `json:"image,omitempty"`
 }
 
 // Importance rates a story relative to the other stories of the same
@@ -69,11 +71,17 @@ const sourceKindsCount = 4
 // sources.
 type DigestStory struct {
 	Title      string          `json:"title"`
-	Topic      string          `json:"topic,omitempty"`
+	Topics     []string        `json:"topics"`
 	Importance Importance      `json:"importance"`
 	Summary    string          `json:"summary"`
 	Sources    []DigestSource  `json:"sources"`
 	Articles   []DigestArticle `json:"articles"`
+	// Image illustrates the story: the picture of one of its articles,
+	// from the press first. "" if none has one.
+	Image string `json:"image,omitempty"`
+	// Work is the film, series or game the story is about, with its
+	// scores, when one of its articles has one.
+	Work *models.Work `json:"work,omitempty"`
 }
 
 // Digest is a news roundup: a short overview, then the main stories of a
@@ -87,7 +95,6 @@ type digestResponse struct {
 	Overview string `json:"overview"`
 	Stories  []struct {
 		Title      string `json:"title"`
-		Topic      string `json:"topic"`
 		Importance int    `json:"importance"`
 		Summary    string `json:"summary"`
 		Articles   []int  `json:"articles"`
@@ -121,7 +128,7 @@ Ta tâche :
 1. Regroupe les contenus qui traitent du même événement.
 2. Garde au plus %d événements, les plus importants : privilégie ceux
    couverts par plusieurs sources et ceux d'intérêt général.
-3. Pour chaque événement, donne un titre court et neutre, son sujet, un
+3. Pour chaque événement, donne un titre court et neutre, un
    résumé de 2 à 3 phrases, et les numéros de TOUS les contenus qui en
    parlent.
 4. Note l'importance de chaque événement de 1 à 5, selon sa portée :
@@ -143,7 +150,7 @@ Réponds UNIQUEMENT en JSON valide au format :
 {
   "overview": "aperçu en 2 phrases",
   "stories": [
-    {"title": "titre", "topic": "sujet", "importance": 3, "summary": "résumé", "articles": [1, 4]}
+    {"title": "titre", "importance": 3, "summary": "résumé", "articles": [1, 4]}
   ]
 }
 
@@ -171,11 +178,12 @@ Contenus :
 	for _, s := range parsed.Stories {
 		story := DigestStory{
 			Title:      strings.TrimSpace(s.Title),
-			Topic:      strings.TrimSpace(s.Topic),
 			Summary:    strings.TrimSpace(s.Summary),
 			Importance: Importance{ModelRating: min(max(s.Importance, 1), 5)},
 		}
 		kinds := map[string]bool{}
+		imageKind := ""
+		var storyTypes [][]string
 		seenArticle := map[int]bool{}
 		seenSource := map[string]bool{}
 		for _, n := range s.Articles {
@@ -185,12 +193,19 @@ Contenus :
 			}
 			seenArticle[n] = true
 			a := articles[n-1]
-			story.Articles = append(story.Articles, DigestArticle{Title: a.Title, Link: a.Link, Source: a.Source})
+			story.Articles = append(story.Articles, DigestArticle{Title: a.Title, Link: a.Link, Source: a.Source, Image: a.Image})
+			if story.Work == nil && a.Work != nil && len(a.Work.Ratings) > 0 {
+				story.Work = a.Work
+			}
+			if a.Image != "" && (story.Image == "" || (imageKind != "media" && a.SourceType == "media")) {
+				story.Image, imageKind = a.Image, a.SourceType
+			}
 			kind := a.SourceType
 			if kind == "" {
 				kind = "media"
 			}
 			kinds[kind] = true
+			storyTypes = append(storyTypes, a.Topics)
 			if !seenSource[a.Source] {
 				seenSource[a.Source] = true
 				story.Sources = append(story.Sources, DigestSource{Name: a.Source, Type: a.SourceType, PoliticalLeaning: a.PoliticalLeaning})
@@ -202,6 +217,7 @@ Contenus :
 		}
 		story.Importance.SourceCount = len(story.Sources)
 		story.Importance.SourceKinds = len(kinds)
+		story.Topics = mainTypes(storyTypes)
 		result.Stories = append(result.Stories, story)
 	}
 
@@ -244,4 +260,33 @@ func shorten(s string, max int) string {
 		return s
 	}
 	return strings.TrimSpace(string([]rune(s)[:max])) + "…"
+}
+
+// mainTypes returns the types of a story from the types of its articles:
+// the most frequent first (an article's main type counts double), at most
+// topics.MaxPerArticle. The types come from each article's analysis, not
+// from the model's roundup, so they always belong to the taxonomy.
+func mainTypes(articleTypes [][]string) []string {
+	score := map[string]int{}
+	var order []string
+	for _, types := range articleTypes {
+		for i, t := range types {
+			if _, ok := score[t]; !ok {
+				order = append(order, t)
+			}
+			if i == 0 {
+				score[t] += 2
+			} else {
+				score[t]++
+			}
+		}
+	}
+	sort.SliceStable(order, func(i, j int) bool { return score[order[i]] > score[order[j]] })
+	if len(order) > topics.MaxPerArticle {
+		order = order[:topics.MaxPerArticle]
+	}
+	if order == nil {
+		order = []string{}
+	}
+	return order
 }

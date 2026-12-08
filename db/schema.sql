@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS keywords (
     name TEXT NOT NULL UNIQUE
 );
 
--- Sujets d'actualité (taxonomie fixe), utilisés pour classer les articles.
+-- Types d'actualité (taxonomie fixe), utilisés pour classer les articles.
+-- Un article peut en avoir plusieurs (table article_topics).
 CREATE TABLE IF NOT EXISTS topics (
     id   SERIAL PRIMARY KEY,
     name TEXT NOT NULL UNIQUE
@@ -52,8 +53,22 @@ CREATE TABLE IF NOT EXISTS articles (
     link         TEXT NOT NULL UNIQUE,
     description  TEXT,
     source_id    INTEGER REFERENCES sources(id),
-    topic_id     INTEGER REFERENCES topics(id),
-    published_at TIMESTAMPTZ
+    topic_id     INTEGER REFERENCES topics(id), -- obsolète, remplacé par article_topics
+    published_at TIMESTAMPTZ,
+    -- Version de la taxonomie sous laquelle l'article a été analysé
+    -- (voir topics.Version) : un article plus ancien est réanalysé.
+    taxonomy_version INTEGER NOT NULL DEFAULT 0
+);
+
+-- Bases créées avant ces colonnes.
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS taxonomy_version INTEGER NOT NULL DEFAULT 0;
+
+-- Types d'un article (1 à 3). position 0 = type principal.
+CREATE TABLE IF NOT EXISTS article_topics (
+    article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+    topic_id   INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+    position   SMALLINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (article_id, topic_id)
 );
 
 -- Association many-to-many entre articles et mots-clés.
@@ -69,8 +84,9 @@ CREATE INDEX IF NOT EXISTS idx_articles_published_at ON articles (published_at D
 -- Filtrage par source.
 CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles (source_id);
 
--- Filtrage par sujet.
+-- Filtrage par type.
 CREATE INDEX IF NOT EXISTS idx_articles_topic_id ON articles (topic_id);
+CREATE INDEX IF NOT EXISTS idx_article_topics_topic_id ON article_topics (topic_id);
 
 -- Données de référence : sources agrégées par l'application.
 -- (Doit rester aligné avec sources/sources.go, seule source de vérité ;
@@ -107,18 +123,24 @@ ON CONFLICT (name) DO UPDATE SET
     kind              = EXCLUDED.kind,
     political_leaning = EXCLUDED.political_leaning;
 
--- Données de référence : sujets d'actualité.
+-- Données de référence : types d'actualité.
 -- (Doit rester aligné avec topics/topics.go, seule source de vérité ;
--- l'application les réinjecte de toute façon à chaque démarrage.)
+-- l'application les réinjecte de toute façon à chaque démarrage, et
+-- supprime les types retirés.)
 INSERT INTO topics (name) VALUES
     ('Politique'),
     ('Économie'),
     ('International'),
     ('Société'),
-    ('Sport'),
-    ('Culture'),
-    ('Sciences & Tech'),
     ('Santé'),
+    ('Sciences & Tech'),
     ('Environnement'),
-    ('Faits divers')
+    ('Sport'),
+    ('Faits divers'),
+    ('Insolite'),
+    ('Divertissement'),
+    ('Gaming'),
+    ('Cinéma'),
+    ('Télévision'),
+    ('People')
 ON CONFLICT (name) DO NOTHING;
