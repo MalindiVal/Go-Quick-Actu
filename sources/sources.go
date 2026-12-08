@@ -43,7 +43,14 @@ type Source struct {
 	URL              string `json:"-"`
 	Kind             Kind   `json:"type"`
 	PoliticalLeaning string `json:"political_leaning"`
+	// Specialty is the news type (one of topics.Topics) a specialized
+	// outlet covers; empty for general-interest sources.
+	Specialty string `json:"specialty,omitempty"`
 }
+
+// nonPolitical is the leaning label of specialized outlets whose subject
+// (games, cinema, celebrities...) has no left/right editorial line.
+const nonPolitical = "ligne non politique"
 
 var FeedSources = []Source{
 	{
@@ -105,6 +112,157 @@ var FeedSources = []Source{
 		Kind:             KindMedia,
 		URL:              "https://www.ouest-france.fr/rss-en-continu.xml",
 		PoliticalLeaning: "Centre - presse régionale, ligne modérée",
+	},
+
+	// Presse spécialisée : un ou deux titres par type d'actualité, pour
+	// couvrir ce que la presse généraliste traite peu (jeux vidéo,
+	// économie, people, sport...). Specialty donne le type couvert.
+	{
+		Name:             "Jeuxvideo.com",
+		Kind:             KindMedia,
+		URL:              "https://www.jeuxvideo.com/rss/rss.xml",
+		PoliticalLeaning: "Presse jeux vidéo - " + nonPolitical,
+		Specialty:        "Gaming",
+	},
+	{
+		Name:             "Gamekult",
+		Kind:             KindMedia,
+		URL:              "https://www.gamekult.com/feed.xml",
+		PoliticalLeaning: "Presse jeux vidéo - " + nonPolitical,
+		Specialty:        "Gaming",
+	},
+	{
+		Name:             "La Tribune",
+		Kind:             KindMedia,
+		URL:              "https://www.latribune.fr/feed.xml",
+		PoliticalLeaning: "Presse économique - libérale, centre droit",
+		Specialty:        "Économie",
+	},
+	{
+		Name:             "Challenges",
+		Kind:             KindMedia,
+		URL:              "https://www.challenges.fr/rss.xml",
+		PoliticalLeaning: "Presse économique - centre, ligne sociale-libérale",
+		Specialty:        "Économie",
+	},
+	{
+		Name:             "Alternatives Économiques",
+		Kind:             KindMedia,
+		URL:              "https://www.alternatives-economiques.fr/rss.xml",
+		PoliticalLeaning: "Presse économique - gauche, économie sociale",
+		Specialty:        "Économie",
+	},
+	{
+		Name:             "Public",
+		Kind:             KindMedia,
+		URL:              "https://www.public.fr/feed",
+		PoliticalLeaning: "Presse people - " + nonPolitical,
+		Specialty:        "People",
+	},
+	{
+		Name:             "Closer",
+		Kind:             KindMedia,
+		URL:              "https://www.closermag.fr/rss",
+		PoliticalLeaning: "Presse people - " + nonPolitical,
+		Specialty:        "People",
+	},
+	{
+		Name:             "L'Équipe",
+		Kind:             KindMedia,
+		URL:              "https://dwh.lequipe.fr/api/edito/rss?path=/",
+		PoliticalLeaning: "Presse sportive - " + nonPolitical,
+		Specialty:        "Sport",
+	},
+	{
+		Name:             "RMC Sport",
+		Kind:             KindMedia,
+		URL:              "https://rmcsport.bfmtv.com/rss/fil-sport/",
+		PoliticalLeaning: "Presse sportive - " + nonPolitical,
+		Specialty:        "Sport",
+	},
+	{
+		Name:             "Numerama",
+		Kind:             KindMedia,
+		URL:              "https://www.numerama.com/feed/",
+		PoliticalLeaning: "Presse tech - " + nonPolitical,
+		Specialty:        "Sciences & Tech",
+	},
+	{
+		Name:             "01net",
+		Kind:             KindMedia,
+		URL:              "https://www.01net.com/actualites/feed/",
+		PoliticalLeaning: "Presse tech - " + nonPolitical,
+		Specialty:        "Sciences & Tech",
+	},
+	{
+		Name:             "Sciences et Avenir",
+		Kind:             KindMedia,
+		URL:              "https://www.sciencesetavenir.fr/rss.xml",
+		PoliticalLeaning: "Presse scientifique - " + nonPolitical,
+		Specialty:        "Sciences & Tech",
+	},
+	{
+		Name:             "Le Quotidien du Médecin",
+		Kind:             KindMedia,
+		URL:              "https://www.lequotidiendumedecin.fr/rss.xml",
+		PoliticalLeaning: "Presse médicale professionnelle - " + nonPolitical,
+		Specialty:        "Santé",
+	},
+	{
+		Name:             "Reporterre",
+		Kind:             KindMedia,
+		URL:              "https://reporterre.net/spip.php?page=backend",
+		PoliticalLeaning: "Presse écologiste - gauche",
+		Specialty:        "Environnement",
+	},
+	{
+		Name:             "Novethic",
+		Kind:             KindMedia,
+		URL:              "https://www.novethic.fr/feed",
+		PoliticalLeaning: "Presse finance durable et RSE - " + nonPolitical,
+		Specialty:        "Environnement",
+	},
+	{
+		Name:             "Courrier international",
+		Kind:             KindMedia,
+		URL:              "https://www.courrierinternational.com/feed/all/rss.xml",
+		PoliticalLeaning: "Revue de presse étrangère - centre gauche",
+		Specialty:        "International",
+	},
+	{
+		Name:             "Actu17",
+		Kind:             KindMedia,
+		URL:              "https://actu17.fr/feed/",
+		PoliticalLeaning: "Faits divers et sécurité - proche des sources policières",
+		Specialty:        "Faits divers",
+	},
+	{
+		Name:             "AlloCiné",
+		Kind:             KindMedia,
+		URL:              "https://www.allocine.fr/rss/news-cine.xml",
+		PoliticalLeaning: "Presse cinéma - " + nonPolitical,
+		Specialty:        "Cinéma",
+	},
+	{
+		Name:             "Écran Large",
+		Kind:             KindMedia,
+		URL:              "https://www.ecranlarge.com/rss",
+		PoliticalLeaning: "Presse cinéma et séries - " + nonPolitical,
+		Specialty:        "Cinéma",
+	},
+	{
+		Name:             "Télé-Loisirs",
+		Kind:             KindMedia,
+		URL:              "https://www.programme-tv.net/rss/news.xml",
+		PoliticalLeaning: "Presse télé - " + nonPolitical,
+		Specialty:        "Télévision",
+	},
+	{
+		Name:             "Konbini",
+		Kind:             KindMedia,
+		URL:              "https://www.konbini.com/fr/feed/",
+		PoliticalLeaning: "Média pop culture - " + nonPolitical,
+		Specialty:        "Divertissement",
 	},
 
 	// Annonces officielles : institutions qui publient leurs propres
