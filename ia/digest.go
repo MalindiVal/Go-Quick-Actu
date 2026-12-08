@@ -31,6 +31,7 @@ type DigestArticle struct {
 	Title  string `json:"title"`
 	Link   string `json:"link"`
 	Source string `json:"source"`
+	Image  string `json:"image,omitempty"`
 }
 
 // Importance rates a story relative to the other stories of the same
@@ -75,6 +76,12 @@ type DigestStory struct {
 	Summary    string          `json:"summary"`
 	Sources    []DigestSource  `json:"sources"`
 	Articles   []DigestArticle `json:"articles"`
+	// Image illustrates the story: the picture of one of its articles,
+	// from the press first. "" if none has one.
+	Image string `json:"image,omitempty"`
+	// Work is the film, series or game the story is about, with its
+	// scores, when one of its articles has one.
+	Work *models.Work `json:"work,omitempty"`
 }
 
 // Digest is a news roundup: a short overview, then the main stories of a
@@ -175,6 +182,7 @@ Contenus :
 			Importance: Importance{ModelRating: min(max(s.Importance, 1), 5)},
 		}
 		kinds := map[string]bool{}
+		imageKind := ""
 		var storyTypes [][]string
 		seenArticle := map[int]bool{}
 		seenSource := map[string]bool{}
@@ -185,7 +193,13 @@ Contenus :
 			}
 			seenArticle[n] = true
 			a := articles[n-1]
-			story.Articles = append(story.Articles, DigestArticle{Title: a.Title, Link: a.Link, Source: a.Source})
+			story.Articles = append(story.Articles, DigestArticle{Title: a.Title, Link: a.Link, Source: a.Source, Image: a.Image})
+			if story.Work == nil && a.Work != nil && len(a.Work.Ratings) > 0 {
+				story.Work = a.Work
+			}
+			if a.Image != "" && (story.Image == "" || (imageKind != "media" && a.SourceType == "media")) {
+				story.Image, imageKind = a.Image, a.SourceType
+			}
 			kind := a.SourceType
 			if kind == "" {
 				kind = "media"

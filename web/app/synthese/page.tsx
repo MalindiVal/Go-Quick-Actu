@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getSources, getSynthesis, type SourceKind } from "@/lib/api";
 import { axisPosition, formatShort, KINDS, synthesisHref } from "@/lib/format";
+import { ArticleImage } from "@/components/ArticleImage";
+import { Ratings } from "@/components/Ratings";
+import { VideoPlayer } from "@/components/VideoPlayer";
+import { isVideo } from "@/lib/video";
 import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
 import { CoverageBar, CoverageLegend, Empty } from "@/components/ui";
 
@@ -88,6 +92,13 @@ export default async function SynthesePage({ searchParams }: Props) {
     .filter((k) => k.toLowerCase() !== keyword.toLowerCase())
     .slice(0, 8);
   const blindSpot = blindSpotText(items);
+  // Image d'en-tête : celle d'un article de presse écrite, sinon de n'importe
+  // quel contenu (les miniatures YouTube ont souvent des bandes noires).
+  const cover =
+    articles.find((a) => a.image && a.source_type === "media" && !isVideo(a.link)) ?? articles.find((a) => a.image && !isVideo(a.link));
+  const videos = articles.filter((a) => isVideo(a.link)).slice(0, 4);
+  // Œuvre notée la plus citée parmi les contenus (film, série ou jeu).
+  const work = articles.find((a) => a.work && a.work.ratings.length > 0)?.work;
   const latest = articles.reduce((m, a) => (a.published_at > m ? a.published_at : m), articles[0]?.published_at ?? "");
 
   return (
@@ -99,6 +110,12 @@ export default async function SynthesePage({ searchParams }: Props) {
       <h1 className="title-xl" style={{ marginBottom: 20 }}>
         « {res.data.keyword} »
       </h1>
+      {work && (
+        <div style={{ marginBottom: 20 }}>
+          <Ratings work={work} />
+        </div>
+      )}
+      {cover && <ArticleImage src={cover.image} credit={cover.source} className="synthesis-cover" />}
       <div className="divider subtle" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
         <span>
           {sources_count} source{sources_count > 1 ? "s" : ""} · {articles.length} contenu{articles.length > 1 ? "s" : ""}
@@ -119,6 +136,23 @@ export default async function SynthesePage({ searchParams }: Props) {
             <p className="lede">{synthesis.summary}</p>
           </section>
           <Perspectives items={items} />
+          {videos.length > 0 && (
+            <section aria-labelledby="videos" style={{ marginTop: 36 }}>
+              <h2 id="videos" className="section-title">
+                En vidéo
+              </h2>
+              <div className="synthesis-videos">
+                {videos.map((v) => (
+                  <figure key={v.link}>
+                    <VideoPlayer link={v.link} title={v.title} image={v.image} />
+                    <figcaption className="subtle">
+                      {v.source} · {v.title}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         <aside className="two-col__aside">
@@ -154,8 +188,9 @@ export default async function SynthesePage({ searchParams }: Props) {
             </h2>
             <div className="article-list">
               {articles.map((a) => (
-                <a key={a.link} href={a.link} target="_blank" rel="noreferrer">
-                  <span>
+                <a key={a.link} href={a.link} target="_blank" rel="noreferrer" className={a.image ? "has-thumb" : undefined}>
+                  <ArticleImage src={a.image} className="article-thumb" />
+                  <span className={isVideo(a.link) ? "is-video" : undefined}>
                     {a.source} · {formatShort(a.published_at)}
                   </span>
                   <span>{a.title}</span>

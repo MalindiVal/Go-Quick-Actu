@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { DigestStory } from "@/lib/api";
 import { countKinds, kindsText, synthesisHref } from "@/lib/format";
 import { CoverageBar } from "./ui";
+import { ArticleImage } from "./ArticleImage";
+import { Ratings } from "./Ratings";
 
 // Affiche les événements d'un résumé : la place de chacun dépend de son
 // niveau d'importance (5 : carte pleine largeur, 4 : 2 colonnes,
@@ -47,6 +49,9 @@ export function Stories({ stories }: { stories: DigestStory[] }) {
 
 const topicsText = (s: DigestStory) => s.topics.join(" · ");
 
+// Média dont vient l'image de l'événement, pour la créditer.
+const imageCredit = (s: DigestStory) => s.articles.find((a) => a.image === s.image)?.source;
+
 function SynthesisLink({ story, children, className = "link-arrow" }: { story: DigestStory; children: React.ReactNode; className?: string }) {
   if (!story.keyword) return null;
   return (
@@ -83,6 +88,7 @@ function Hero({ story }: { story: DigestStory }) {
   const { importance: imp } = story;
   return (
     <article className="card story-hero">
+      <ArticleImage src={story.image} credit={imageCredit(story)} className="story-hero__img" />
       <div className="story-hero__main">
         <div className="story-meta">
           <span className="badge badge--solid">
@@ -91,6 +97,7 @@ function Hero({ story }: { story: DigestStory }) {
           <span className="eyebrow">{topicsText(story)}</span>
         </div>
         <h2>{story.title}</h2>
+        <Ratings work={story.work} />
         <p>{story.summary}</p>
         <div className="story-foot">
           <SynthesisLink story={story} className="btn">
@@ -117,6 +124,7 @@ function Major({ story }: { story: DigestStory }) {
   const { importance: imp } = story;
   return (
     <article className="card story-major">
+      <ArticleImage src={story.image} credit={imageCredit(story)} className="story-major__img" />
       <div className="story-meta">
         <span className="badge badge--outline">
           {imp.label} · {imp.score}
@@ -124,6 +132,7 @@ function Major({ story }: { story: DigestStory }) {
         <span className="eyebrow">{topicsText(story)}</span>
       </div>
       <h3>{story.title}</h3>
+      <Ratings work={story.work} />
       <p>{story.summary}</p>
       <div className="story-foot">
         <CoverageBar counts={countKinds(story.sources)} thin />
@@ -140,10 +149,12 @@ function Major({ story }: { story: DigestStory }) {
 function Notable({ story }: { story: DigestStory }) {
   return (
     <article className="story-notable">
+      <ArticleImage src={story.image} className="story-notable__img" />
       <div className="eyebrow" style={{ fontSize: 11 }}>
         {story.importance.label} · {topicsText(story)}
       </div>
       <h3>{story.title}</h3>
+      <Ratings work={story.work} compact />
       <p>{story.summary}</p>
       <div className="story-foot">
         <span className="subtle">{story.sources.length} sources</span>
@@ -158,6 +169,7 @@ function BriefRow({ story }: { story: DigestStory }) {
   const first = story.articles[0];
   const content = (
     <>
+      <ArticleImage src={story.image} className="brief__img" />
       <span className="eyebrow">{topicsText(story)}</span>
       <strong>{story.title}</strong>
       <span className="subtle" style={{ fontSize: 12 }}>

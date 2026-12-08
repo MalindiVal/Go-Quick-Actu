@@ -4,8 +4,9 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 
 ## Fonctionnalités
 
-- **Agrégation RSS/Atom** de 47 sources de quatre types (`type` dans l'API) :
+- **Agrégation RSS/Atom** de 69 sources de quatre types (`type` dans l'API) :
   - `media` : France Info, Le Figaro, Le Monde, Libération, 20 Minutes, L'Express, BFM TV, France 24, RFI et Ouest-France, chacun avec une orientation éditoriale indicative ;
+  - `media` aussi, la **presse d'investigation**, marquée `"investigative": true` : Mediapart, Le Canard enchaîné, Disclose, Blast, Off Investigation, StreetPress, Basta!, Les Jours, et localement Mediacités, Splann! (Bretagne), Marsactu (Marseille) et Le Poulpe (Normandie). L'Informé et Arrêt sur images n'y figurent pas : pas de flux RSS exploitable ;
   - `media` aussi, la **presse spécialisée**, avec son type d'actualité dans `specialty` :
     - Gaming : Jeuxvideo.com, Gamekult ;
     - Économie : La Tribune, Challenges, Alternatives Économiques ;
@@ -24,7 +25,7 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
   - `official` : communiqués de l'Assemblée nationale et du Sénat, Conseil constitutionnel, ministères de l'Économie et de la Transition écologique, INSEE ;
   - `social` : hashtags #actualite et #politique sur Mastodon (piaille.fr), communauté c/france sur Lemmy (jlai.lu) ;
   - `party` : déclarations publiées sur le site officiel de Lutte ouvrière, La France insoumise, du Parti socialiste, des Écologistes, du MoDem, des Républicains et de Debout la France. Le RN, le PCF, Renaissance, Reconquête et Horizons n'y figurent pas : ils ne publient pas de flux RSS accessible.
-- **Analyse IA** de chaque contenu : extraction de 5 mots-clés et classement dans **1 à 3 types d'actualité**, le principal en premier (une série adaptée d'un jeu vidéo est à la fois « Télévision » et « Gaming »). Les 15 types :
+- **Analyse IA** de chaque contenu : extraction de 10 mots-clés (personnes, lieux, organisations, puis thèmes) et classement dans **1 à 3 types d'actualité**, le principal en premier (une série adaptée d'un jeu vidéo est à la fois « Télévision » et « Gaming »). Les 15 types :
   - Politique, Économie, International, Société, Santé, Sciences & Tech, Environnement ;
   - Sport, Faits divers, Insolite ;
   - Divertissement, Gaming, Cinéma, Télévision, People.
@@ -33,8 +34,17 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
   - pour chaque source, l'angle choisi, ce qui est mis en avant ou passé sous silence, et le vocabulaire employé. Le modèle sait qu'une annonce officielle reflète le point de vue de l'institution, qu'une publication sur un réseau social n'est pas vérifiée, et qu'une déclaration de parti est partisane : il l'attribue au parti au lieu de la présenter comme un fait.
 - **Résumés de l'actualité** : éditions de **8h**, **12h** et **20h**, plus une édition **direct** (les 3 dernières heures). Chaque résumé regroupe les contenus par événement et garde les plus importants.
 - **Synthèse par type** : les principaux événements d'un type au choix (Politique, Gaming…) sur une période. Un article compte pour chacun de ses types.
+- **Sujets tendances** : les mots-clés repris par au moins deux sources différentes sur la période (6 h à 7 jours), classés selon le nombre de sources, la hausse par rapport aux 7 jours précédents et la variété des types de source. Les noms propres passent devant les thèmes vagues, les mots-clés éparpillés dans tous les types d'actualité sont pénalisés, et les variantes d'un même sujet (« Lecornu », « Sébastien Lecornu ») sont regroupées. Chaque sujet est marqué *nouveau*, *en hausse* ou *installé*. Le calcul n'appelle pas l'IA.
+- **Tendances hors presse** : les recherches qui montent sur Google en France (Google Trends) et, si une application Reddit est configurée, les publications les plus votées du jour sur r/france (ou d'autres communautés). Chaque tendance est rapprochée des articles des dernières 48 h : on voit si la presse en parle, et combien de sources, ou si le sujet circule sans être couvert. X (Twitter) et Facebook ne sont pas suivis : X réserve ses tendances à son API payante et Meta n'en publie aucune. Les tendances sont gardées 10 minutes en cache.
 - **Degré d'importance** : dans les résumés et les synthèses par sujet, chaque événement reçoit un score de 0 à 100 et un niveau de 1 à 5 (Mineure, Secondaire, Notable, Importante, Majeure), relatifs aux autres événements. Le score combine le jugement éditorial du modèle (50 %), le nombre de sources qui en parlent (35 %) et la diversité de leurs types (15 %). Les événements sont triés du plus au moins important.
-- **IA locale** : un modèle servi par [Ollama](https://ollama.com) (`qwen3.5:4b` par défaut). Aucune donnée ne sort de la machine. Claude puis OpenAI servent de repli, seulement si leur clé API est renseignée.
+- **IA locale** : un modèle servi par [Ollama](https://ollama.com) (`qwen3.5:4b` par défaut). Aucune donnée ne sort de la machine, même si une clé API cloud est renseignée. Le repli vers Claude puis OpenAI ne s'active qu'avec `IA_FALLBACK=true`.
+- **Images** : chaque article garde l'image fournie par son flux (enclosure, `media:content`, `media:thumbnail` ou première image de la description). Pour la presse dont le flux n'en a pas, l'image de partage de la page (`og:image`) est lue une fois, à l'arrivée de l'article. Les articles plus anciens reçoivent leur image aux agrégations suivantes, au plus 300 pages lues par passage, sans nouvel appel à l'IA. Le champ `image` est renvoyé avec les articles, et chaque événement des résumés reçoit l'image d'un de ses articles, de la presse en priorité. Le front affiche les images depuis le site du média, avec son nom en crédit. Libération et La Tribune n'en fournissent pas.
+- **Vidéos YouTube** : 10 chaînes d'information (HugoDécrypte, Brut, Le Média, Thinkerview, Arte, Euronews et les chaînes vidéo du Monde, de franceinfo, France 24 et BFM TV) sont lues par leur flux Atom public, sans clé d'API. Leurs vidéos passent par la même analyse IA que les articles (types, mots-clés) et comptent dans les tendances et les synthèses. Le front les affiche sur `/videos` et dans une section « En vidéo » des synthèses, avec un lecteur `youtube-nocookie` chargé seulement au clic.
+- **Notes des films, séries et jeux** : pour les articles Cinéma, Télévision et Gaming, l'IA repère l'œuvre dont parle l'article (un seul film, une seule série ou un seul jeu, avec son titre original s'il est connu). Ses notes sont ensuite cherchées :
+  - films et séries : **IMDb**, **Metacritic** et Rotten Tomatoes via [OMDb](https://www.omdbapi.com) (`OMDB_API_KEY`) ;
+  - jeux : **OpenCritic** via son API officielle sur RapidAPI (`OPENCRITIC_API_KEY`) et **Metacritic** via [RAWG](https://rawg.io/apidocs) (`RAWG_API_KEY`).
+
+  Le titre doit correspondre exactement : « Dune » ne reçoit pas les notes de « Dune: Part Two ». Les notes sont gardées en base et rafraîchies tous les 3 jours pour les œuvres des 30 derniers jours, et 60 articles au plus sont examinés par agrégation. Elles sont renvoyées dans le champ `work` des articles et des événements des résumés. Le front les affiche en badges colorés : vert à partir de 75/100, jaune de 50 à 74, rouge en dessous. Chaque fournisseur ne s'active qu'avec sa clé, et sans aucune clé l'étape est sautée. Seuls les titres des œuvres sont envoyés à ces services.
 - **Agrégation incrémentale** : les articles déjà analysés ne sont pas renvoyés à l'IA. Au plus 20 articles par flux et par passage (`MAX_ITEMS_PER_FEED`).
 
 ## Stack technique
@@ -45,7 +55,7 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 | Serveur HTTP | [Gin](https://github.com/gin-gonic/gin) |
 | Lecture RSS | [gofeed](https://github.com/mmcdole/gofeed) |
 | Base de données | PostgreSQL ([lib/pq](https://github.com/lib/pq)) |
-| IA | [Ollama](https://ollama.com) (local), [SDK Anthropic](https://github.com/anthropics/anthropic-sdk-go) et [SDK OpenAI](https://github.com/openai/openai-go) (repli) |
+| IA | [Ollama](https://ollama.com) (local), [SDK Anthropic](https://github.com/anthropics/anthropic-sdk-go) et [SDK OpenAI](https://github.com/openai/openai-go) (repli facultatif) |
 | Front | [Next.js](https://nextjs.org) (App Router, TypeScript) |
 | Automatisation | [n8n](https://n8n.io) |
 | Déploiement | Docker, Docker Compose, GitHub Actions, GitHub Container Registry |
@@ -56,16 +66,19 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 .
 ├── main.go              # Point d'entrée : charge .env, connecte la base, lance le serveur
 ├── routes/              # Déclaration des routes HTTP
-├── controllers/         # Handlers HTTP (articles, sources, types, synthèse, résumés, auth)
+├── controllers/         # Handlers HTTP (articles, sources, types, tendances, synthèse, résumés, auth)
 ├── articledao/          # Accès aux articles en base (lecture, écriture)
 ├── db/                  # Connexion PostgreSQL, création du schéma, schema.sql
-├── ia/                  # Analyse, synthèse, résumés et importance (Ollama, repli Claude/OpenAI)
+├── ia/                  # Analyse, synthèse, résumés et importance (Ollama, repli Claude/OpenAI facultatif)
 ├── digest/              # Éditions de 8h, 12h, 20h et direct
 ├── rss/                 # Lecture des flux et conversion en articles
+├── trending/           # Calcul des sujets tendances à partir des mots-clés
+├── ratings/            # Notes IMDb, Metacritic, OpenCritic des œuvres (OMDb, OpenCritic, RAWG)
+├── socialtrends/       # Tendances hors presse (Google Trends, Reddit) et rapprochement avec la presse
 ├── sources/             # Liste des sources agrégées et leur type (source de vérité)
 ├── topics/              # Liste des types d'actualité (source de vérité)
 ├── models/              # Modèle Article
-└── web/                 # Front Next.js (éditions, synthèses, types, sources)
+└── web/                 # Front Next.js (éditions, tendances, synthèses, types, sources)
 ```
 
 Au démarrage, l'application crée le schéma PostgreSQL si besoin et remplit les tables `sources` et `topics`.
@@ -95,12 +108,14 @@ Le dossier [`web/`](web) contient le site, en Next.js. La pile Docker Compose le
 | Page | Contenu | API appelée |
 |---|---|---|
 | `/` | Éditions de 8h, 12h, 20h et direct. Les événements sont mis en page selon leur importance | `GET /digest` |
+| `/tendances?heures=…` | Sujets tendances sur 6 h, 24 h, 3 jours ou 7 jours, puis tendances Google et Reddit avec leur couverture par la presse. Les 10 premiers sujets figurent aussi sur la page d'accueil | `GET /trending`, `GET /trending/social` |
+| `/videos?heures=…&chaine=…` | Dernières vidéos des chaînes YouTube sur 24 h, 48 h ou 7 jours, filtrables par chaîne | `GET /videos` |
 | `/synthese?keyword=…` | Faits communs, angle de chaque source, frise gauche–droite, couverture par type de source, angle mort | `GET /synthesis` |
 | `/types`, `/types/<type>` | Principaux événements d'un type sur 24 h, 3 jours ou 7 jours | `GET /synthesis/topic` |
 | `/sources` | Les sources, leur type et leur orientation indicative | `GET /sources` |
 | `/admin` | Bouton « Mettre à jour les articles ». La clé `ADMIN_API_KEY` est demandée une fois, puis gardée 8 h dans un cookie httpOnly | `POST /aggregate` |
 
-Les pages sont rendues côté serveur : le navigateur ne parle qu'à Next.js, qui appelle l'API à l'adresse `API_URL`. L'API n'a donc pas besoin de CORS. Les réponses sont gardées en cache (synthèses 15 min, éditions 5 min, direct 1 min) pour ne pas relancer le modèle à chaque visite.
+Les pages sont rendues côté serveur : le navigateur ne parle qu'à Next.js, qui appelle l'API à l'adresse `API_URL`. L'API n'a donc pas besoin de CORS. Les réponses sont gardées en cache (synthèses 15 min, éditions et tendances 5 min, direct 1 min) pour ne pas relancer le modèle à chaque visite.
 
 En développement :
 
@@ -133,7 +148,7 @@ Un workflow déjà présent dans n8n n'est jamais réimporté, pour garder tes m
 - [Go 1.25+](https://go.dev/dl/)
 - [PostgreSQL](https://www.postgresql.org/download/) avec une base `quickactu`
 - [Ollama](https://ollama.com/download) avec le modèle : `ollama pull qwen3.5:4b`
-- Facultatif : une clé API [Anthropic](https://console.anthropic.com/) ou [OpenAI](https://platform.openai.com/), pour le repli
+- Facultatif : une clé API [Anthropic](https://console.anthropic.com/) ou [OpenAI](https://platform.openai.com/), pour le repli (`IA_FALLBACK=true`)
 
 ## Installation
 
@@ -162,10 +177,17 @@ cp .env.example .env
 | `IA_PROVIDER` | Modèle principal : `local`, `claude` ou `openai` | `local` |
 | `OLLAMA_HOST` | Adresse du serveur Ollama | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Modèle local utilisé | `qwen3.5:4b` |
+| `IA_FALLBACK` | `true` : repli vers Claude puis OpenAI si le modèle principal échoue. Par défaut, seule l'IA locale est utilisée | `false` |
 | `ANTHROPIC_API_KEY` | Clé API Claude, pour le repli (ou en principal) | facultative |
 | `OPENAI_API_KEY` | Clé API OpenAI, dernier repli | facultative |
 | `MAX_ITEMS_PER_FEED` | Articles pris au plus par flux et par agrégation | `20` |
 | `ADMIN_API_KEY` | Clé qui protège `POST /aggregate` (en-tête `X-API-Key`) | sans elle, la route est désactivée |
+| `OMDB_API_KEY` | Notes IMDb, Metacritic et Rotten Tomatoes des films et séries ([clé gratuite](https://www.omdbapi.com/apikey.aspx)) | sans elle, pas de notes de films |
+| `OPENCRITIC_API_KEY` | Notes OpenCritic des jeux (API officielle sur RapidAPI) | sans elle, pas de note OpenCritic |
+| `RAWG_API_KEY` | Notes Metacritic des jeux ([clé gratuite](https://rawg.io/apidocs)) | sans elle, pas de note Metacritic des jeux |
+| `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Application Reddit gratuite de type « script » ([reddit.com/prefs/apps](https://www.reddit.com/prefs/apps)), pour les tendances Reddit | sans elles, Reddit n'est pas suivi |
+| `REDDIT_SUBREDDITS` | Communautés suivies, séparées par des virgules | `france` |
+| `REDDIT_USER_AGENT` | User-Agent envoyé à Reddit, idéalement avec votre pseudo | `server:goquickactu:1.0` |
 | `DATABASE_URL` | URL PostgreSQL complète, prioritaire sur les variables `DB_*` | — |
 | `DB_HOST` | Hôte PostgreSQL | `localhost` |
 | `DB_PORT` | Port | `5432` |
@@ -211,6 +233,9 @@ Dans un conteneur, `localhost` désigne le conteneur lui-même. Pour joindre un 
 | `GET` | `/articles` | Liste les articles, du plus récent au plus ancien |
 | `GET` | `/sources` | Liste les sources, leur type et leur orientation |
 | `GET` | `/topics` | Liste les types d'actualité |
+| `GET` | `/trending?hours=…&limit=…` | Sujets tendances (`hours` de 1 à 168, 24 par défaut) |
+| `GET` | `/trending/social` | Tendances Google Trends et Reddit, avec leur couverture par la presse |
+| `GET` | `/videos` | Dernières vidéos des chaînes YouTube (`hours` 1–168, défaut 48 ; `limit` 1–60, défaut 24) |
 | `GET` | `/synthesis?keyword=…&limit=…` | Synthèse multi-sources pour un mot-clé |
 | `GET` | `/synthesis/topic?topic=…&hours=…&min_level=…` | Principaux événements d'un type |
 | `GET` | `/digest?edition=…&date=…&min_level=…` | Résumé de l'actualité : `8h`, `12h`, `20h` ou `direct` |

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { getDigest, getTopics } from "@/lib/api";
+import { getDigest, getTopics, getTrending } from "@/lib/api";
 import { EDITIONS, currentEdition, editionTitle, isEdition, type EditionId } from "@/lib/editions";
 import { formatDay, formatTime, topicHref } from "@/lib/format";
 import { Stories } from "@/components/Stories";
+import { TrendStrip } from "@/components/Trends";
 import { Empty } from "@/components/ui";
 
 type Props = { searchParams: Promise<{ edition?: string; date?: string }> };
@@ -14,7 +15,11 @@ export default async function Home({ searchParams }: Props) {
   const edition: EditionId = isEdition(sp.edition) ? sp.edition : currentEdition();
   const date = sp.date && DATE_RE.test(sp.date) ? sp.date : undefined;
 
-  const [digest, topics] = await Promise.all([getDigest(edition, edition === "direct" ? undefined : date), getTopics()]);
+  const [digest, topics, trending] = await Promise.all([
+    getDigest(edition, edition === "direct" ? undefined : date),
+    getTopics(),
+    getTrending(24, 10),
+  ]);
 
   const tabHref = (id: EditionId) => {
     const p = new URLSearchParams({ edition: id });
@@ -41,6 +46,20 @@ export default async function Home({ searchParams }: Props) {
           ))}
         </nav>
       </section>
+
+      {trending.ok && trending.data.trends.length > 0 && (
+        <section aria-labelledby="tendances" style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: -16 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16 }}>
+            <h2 id="tendances" className="eyebrow" style={{ color: "var(--ink)" }}>
+              Tendances des dernières 24 h
+            </h2>
+            <Link href="/tendances" className="subtle">
+              Toutes les tendances →
+            </Link>
+          </div>
+          <TrendStrip trends={trending.data.trends} />
+        </section>
+      )}
 
       {digest.ok ? (
         <>

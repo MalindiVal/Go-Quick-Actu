@@ -3,6 +3,7 @@ package articledao
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"sort"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"goquickactu/db"
 	"goquickactu/models"
 	"goquickactu/topics"
+	"goquickactu/trending"
 )
 
 // SaveArticle inserts or updates an article.
@@ -45,16 +47,17 @@ func SaveArticle(article models.Article, analyzed bool) error {
 
 	var articleID int
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO articles (title, link, description, source_id, published_at, taxonomy_version)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO articles (title, link, description, source_id, published_at, taxonomy_version, image_url)
+		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($8, ''))
 		ON CONFLICT (link) DO UPDATE SET
 			title = EXCLUDED.title,
 			description = EXCLUDED.description,
 			source_id = EXCLUDED.source_id,
 			published_at = EXCLUDED.published_at,
-			taxonomy_version = CASE WHEN $7::boolean THEN EXCLUDED.taxonomy_version ELSE articles.taxonomy_version END
+			taxonomy_version = CASE WHEN $7::boolean THEN EXCLUDED.taxonomy_version ELSE articles.taxonomy_version END,
+			image_url = COALESCE(EXCLUDED.image_url, articles.image_url)
 		RETURNING id
-	`, article.Title, article.Link, article.Description, sourceID, article.PublishedAt, version, analyzed).Scan(&articleID)
+	`, article.Title, article.Link, article.Description, sourceID, article.PublishedAt, version, analyzed, article.Image).Scan(&articleID)
 	if err != nil {
 		return err
 	}
@@ -160,7 +163,15 @@ const selectArticlesBase = `
 			FROM article_keywords ak
 			JOIN keywords k ON k.id = ak.keyword_id
 			WHERE ak.article_id = a.id
-		), '{}') AS keywords
+		), '{}') AS keywords,
+		COALESCE(a.image_url, '') AS image,
+		(
+			SELECT json_build_object('kind', aw.kind, 'title', aw.title, 'year', aw.year,
+				'ratings', COALESCE(wr.ratings, '[]'::jsonb))::text
+			FROM article_works aw
+			LEFT JOIN work_ratings wr ON wr.kind = aw.kind AND wr.title_key = aw.title_key AND wr.year = aw.year
+			WHERE aw.article_id = a.id AND aw.kind <> ''
+		) AS work
 	FROM articles a
 	JOIN sources s ON s.id = a.source_id
 `
@@ -222,6 +233,7 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 	var articles []models.Article
 	for rows.Next() {
 		var article models.Article
+		var work sql.NullString
 		if err := rows.Scan(
 			&article.Title,
 			&article.Link,
@@ -232,8 +244,16 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 			&article.PublishedAt,
 			pq.Array(&article.Topics),
 			pq.Array(&article.Keywords),
+			&article.Image,
+			&work,
 		); err != nil {
 			return nil, err
+		}
+		if work.Valid {
+			var w models.Work
+			if err := json.Unmarshal([]byte(work.String), &w); err == nil {
+				article.Work = &w
+			}
 		}
 		articles = append(articles, article)
 	}
@@ -310,4 +330,131 @@ func balanceBySource(articles []models.Article, limit int) []models.Article {
 
 	sort.SliceStable(picked, func(i, j int) bool { return picked[i].PublishedAt.After(picked[j].PublishedAt) })
 	return picked
+}
+
+// GetKeywordMentions returns every keyword of the articles published in
+// [from, to), with the article's source and main type, for the trending
+// subjects.
+func GetKeywordMentions(from, to time.Time) ([]trending.Mention, error) {
+	conn, err := db.Connect()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := conn.QueryContext(context.Background(), `
+		SELECT k.name, a.id, s.name, s.kind, a.published_at,
+			COALESCE((
+				SELECT t.name FROM article_topics at
+				JOIN topics t ON t.id = at.topic_id
+				WHERE at.article_id = a.id
+				ORDER BY at.position, t.name LIMIT 1
+			), '')
+		FROM article_keywords ak
+		JOIN keywords k ON k.id = ak.keyword_id
+		JOIN articles a ON a.id = ak.article_id
+		JOIN sources s ON s.id = a.source_id
+		WHERE a.published_at >= $1 AND a.published_at < $2
+	`, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []trending.Mention
+	for rows.Next() {
+		var m trending.Mention
+		if err := rows.Scan(&m.Keyword, &m.ArticleID, &m.Source, &m.SourceType, &m.PublishedAt, &m.Topic); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// CountArticlesByKeyword returns, per keyword (lower case, single spaces,
+// as trending.Key), the number of articles published in [from, to).
+func CountArticlesByKeyword(from, to time.Time) (map[string]int, error) {
+	conn, err := db.Connect()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := conn.QueryContext(context.Background(), `
+		SELECT lower(regexp_replace(btrim(k.name), '\s+', ' ', 'g')), count(DISTINCT a.id)
+		FROM article_keywords ak
+		JOIN keywords k ON k.id = ak.keyword_id
+		JOIN articles a ON a.id = ak.article_id
+		WHERE a.published_at >= $1 AND a.published_at < $2
+		GROUP BY 1
+	`, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := map[string]int{}
+	for rows.Next() {
+		var k string
+		var n int
+		if err := rows.Scan(&k, &n); err != nil {
+			return nil, err
+		}
+		out[k] = n
+	}
+	return out, rows.Err()
+}
+
+// GetImagelessLinks returns the links of the articles that have no image
+// yet, so an aggregation can add one to articles it does not reanalyze.
+func GetImagelessLinks() (map[string]bool, error) {
+	conn, err := db.Connect()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := conn.QueryContext(context.Background(), `SELECT link FROM articles WHERE image_url IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	links := map[string]bool{}
+	for rows.Next() {
+		var link string
+		if err := rows.Scan(&link); err != nil {
+			return nil, err
+		}
+		links[link] = true
+	}
+	return links, rows.Err()
+}
+
+// SetArticleImage sets the image of an article that has none.
+func SetArticleImage(link, image string) error {
+	conn, err := db.Connect()
+	if err != nil {
+		return err
+	}
+	_, err = conn.ExecContext(context.Background(),
+		`UPDATE articles SET image_url = $2 WHERE link = $1 AND image_url IS NULL`, link, image)
+	return err
+}
+
+// GetVideos returns the latest items of the given sources (the YouTube
+// channels), most recent first.
+func GetVideos(sourceNames []string, since time.Time, limit int) ([]models.Article, error) {
+	conn, err := db.Connect()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := conn.QueryContext(context.Background(), selectArticlesBase+`
+		WHERE s.name = ANY($1) AND a.published_at >= $2
+		ORDER BY a.published_at DESC
+		LIMIT $3
+	`, pq.Array(sourceNames), since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	return scanArticles(rows)
 }

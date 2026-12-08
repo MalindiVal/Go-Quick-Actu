@@ -24,7 +24,7 @@ export default async function SourcesPage() {
       <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 760 }}>
         <h1 className="title-xl">Les {sources.length} sources</h1>
         <p className="lede muted">
-          Médias généralistes, presse spécialisée, institutions, réseaux sociaux et partis politiques. Les titres et partis qui ne publient pas
+          Médias généralistes, presse d'investigation, presse spécialisée, institutions, réseaux sociaux et partis politiques. Les titres et partis qui ne publient pas
           de flux RSS accessible ne peuvent pas être suivis.
         </p>
         <div className="note note--sand">{note}</div>
@@ -68,13 +68,15 @@ export default async function SourcesPage() {
   );
 }
 
-// Médias généralistes, puis presse spécialisée (triée par spécialité),
-// puis les autres types de source.
+// Médias généralistes, presse d'investigation, chaînes vidéo, presse spécialisée (triée
+// par spécialité), puis les autres types de source.
 function groups(sources: Source[]) {
   const media = sources.filter((s) => s.type === "media");
   const specialized = media.filter((s) => s.specialty).sort((a, b) => a.specialty!.localeCompare(b.specialty!, "fr"));
   return [
-    { id: "media", title: "Médias généralistes", specialized: false, list: media.filter((s) => !s.specialty) },
+    { id: "media", title: "Médias généralistes", specialized: false, list: media.filter((s) => !s.specialty && !s.investigative && !s.video) },
+    { id: "investigative", title: "Presse d'investigation", specialized: false, list: media.filter((s) => s.investigative) },
+    { id: "video", title: "Chaînes vidéo (YouTube)", specialized: false, list: media.filter((s) => s.video) },
     { id: "specialized", title: "Presse spécialisée", specialized: true, list: specialized },
     ...KINDS.filter((k) => k !== "media").map((k) => ({
       id: k,

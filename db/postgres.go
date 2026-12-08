@@ -117,6 +117,28 @@ func initSchema(conn *sql.DB) error {
 			generated_at TIMESTAMPTZ NOT NULL,
 			PRIMARY KEY (edition, edition_date)
 		)`,
+		// Illustration of the article, from its feed or its page.
+		`ALTER TABLE articles ADD COLUMN IF NOT EXISTS image_url TEXT`,
+		// Film, series or game an article is about (kind '' when it is about
+		// none: the row records that the article was checked), and the
+		// scores of each work, shared by all the articles about it.
+		`CREATE TABLE IF NOT EXISTS article_works (
+			article_id INTEGER PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,
+			kind TEXT NOT NULL,
+			title TEXT NOT NULL DEFAULT '',
+			original_title TEXT NOT NULL DEFAULT '',
+			title_key TEXT NOT NULL DEFAULT '',
+			year INTEGER NOT NULL DEFAULT 0,
+			checked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+		)`,
+		`CREATE TABLE IF NOT EXISTS work_ratings (
+			kind TEXT NOT NULL,
+			title_key TEXT NOT NULL,
+			year INTEGER NOT NULL DEFAULT 0,
+			ratings JSONB NOT NULL DEFAULT '[]',
+			fetched_at TIMESTAMPTZ NOT NULL,
+			PRIMARY KEY (kind, title_key, year)
+		)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_published_at ON articles (published_at DESC)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles (source_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_articles_topic_id ON articles (topic_id)`,

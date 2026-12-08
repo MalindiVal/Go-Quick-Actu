@@ -10,6 +10,7 @@ import (
 	"goquickactu/models"
 
 	"github.com/mmcdole/gofeed"
+	ext "github.com/mmcdole/gofeed/extensions"
 )
 
 var (
@@ -20,6 +21,9 @@ var (
 // maxTitleRunes bounds the title built from a post's text, for sources
 // such as Mastodon whose items have no title of their own.
 const maxTitleRunes = 120
+
+// maxMediaDescriptionRunes bounds a video's description.
+const maxMediaDescriptionRunes = 600
 
 // CleanText turns an HTML fragment (feed descriptions often carry markup,
 // social posts always do) into plain text on a single line.
@@ -41,6 +45,11 @@ func MapToArticle(item *gofeed.Item, source string) models.Article {
 	if description == "" {
 		description = CleanText(item.Content)
 	}
+	if description == "" {
+		// YouTube puts a video's description in media:group/media:description.
+		// It often ends with links and promotion: only its start is kept.
+		description = truncate(CleanText(mediaDescription(item.Extensions)), maxMediaDescriptionRunes)
+	}
 
 	title := CleanText(item.Title)
 	if title == "" {
@@ -53,7 +62,30 @@ func MapToArticle(item *gofeed.Item, source string) models.Article {
 		Description: description,
 		Source:      source,
 		PublishedAt: published,
+		Image:       ItemImage(item),
 	}
+}
+
+// mediaDescription returns the Media RSS description of an item, at the
+// top level or inside media:group, or "".
+func mediaDescription(exts ext.Extensions) string {
+	media := exts["media"]
+	if media == nil {
+		return ""
+	}
+	for _, d := range media["description"] {
+		if strings.TrimSpace(d.Value) != "" {
+			return d.Value
+		}
+	}
+	for _, g := range media["group"] {
+		for _, d := range g.Children["description"] {
+			if strings.TrimSpace(d.Value) != "" {
+				return d.Value
+			}
+		}
+	}
+	return ""
 }
 
 func truncate(s string, max int) string {
