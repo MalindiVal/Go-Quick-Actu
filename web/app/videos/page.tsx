@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { api } from "@/lib/api";
 import { formatShort } from "@/lib/format";
 import { VideoPlayer } from "@/components/VideoPlayer";
-import { ChipNav, Empty, KeywordChips, PageHeader } from "@/components/ui";
+import { ChipNav, Empty, KeywordChips } from "@/components/ui";
+import { Grid, Page, PageHeader } from "@/components/layout";
 
 export const metadata: Metadata = { title: "Vidéos" };
 
@@ -23,7 +24,7 @@ export default async function VideosPage({ searchParams }: Props) {
   const href = (h: number, c?: string) => "/videos?" + new URLSearchParams({ heures: String(h), ...(c ? { chaine: c } : {}) }).toString();
 
   return (
-    <main className="page">
+    <Page>
       <PageHeader
         title="Vidéos"
         lede="Les dernières vidéos des chaînes YouTube d'information suivies, classées par l'IA comme les articles. La vidéo ne se charge depuis YouTube qu'au moment où tu la lances."
@@ -47,7 +48,7 @@ export default async function VideosPage({ searchParams }: Props) {
       ) : videos.length === 0 ? (
         <Empty title="Aucune vidéo">Aucune vidéo publiée sur cette période. Les chaînes sont lues à chaque mise à jour des articles.</Empty>
       ) : (
-        <div className="video-grid">
+        <Grid min={300} gap="32px 24px">
           {videos.map((v) => (
             <article key={v.link} className="video-card">
               <VideoPlayer link={v.link} title={v.title} image={v.image} />
@@ -63,8 +64,8 @@ export default async function VideosPage({ searchParams }: Props) {
               <KeywordChips keywords={v.keywords.slice(0, 3)} />
             </article>
           ))}
-        </div>
+        </Grid>
       )}
-    </main>
+    </Page>
   );
 }

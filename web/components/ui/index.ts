@@ -6,5 +6,4 @@ export { Empty } from "./Empty";
 export { KeywordChips } from "./KeywordChips";
 export { KindTag } from "./KindTag";
 export { Meter } from "./Meter";
-export { PageHeader } from "./PageHeader";
 export { Skeleton } from "./Skeleton";

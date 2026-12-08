@@ -268,7 +268,6 @@ a.rating:hover { border-color: var(--ink); color: var(--ink); }
 .video--poster:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .video__play { position: absolute; left: 50%; top: 50%; width: 64px; height: 44px; transform: translate(-50%, -50%); border-radius: 12px; background: rgba(20, 20, 20, 0.82); }
 .video__play::after { content: ""; position: absolute; left: 26px; top: 13px; border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent #fff; }
-.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 32px 24px; }
 .video-card { display: flex; flex-direction: column; gap: 8px; }
 .video-card__meta { font-size: 13px; }
 .video-card__title { font-family: var(--serif); font-size: 18px; line-height: 1.3; font-weight: 600; }
@@ -278,11 +277,20 @@ a.rating:hover { border-color: var(--ink); color: var(--ink); }
 .synthesis-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; margin-top: 12px; }
 .synthesis-videos figcaption { font-size: 13px; margin-top: 6px; }
 .article-list .is-video::before { content: "▶ Vidéo · "; }
-@media (max-width: 640px) {
-  .video-grid { grid-template-columns: 1fr; }
-}
-
 /* En-tête de page (PageHeader). */
 .page-header__text { display: flex; flex-direction: column; gap: 12px; }
 .page-header--aside { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 32px; }
 .page-header--aside .page-header__text { flex: 1 1 360px; }
+
+/* Composants de structure (components/layout). */
+.page--flush { gap: 0; }
+.stack { display: flex; flex-direction: column; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--grid-min, 260px), 100%), 1fr)); }
+.section { display: flex; flex-direction: column; }
+.section--divided { border-top: 1px solid #ddd6c8; padding-top: 28px; }
+.section__head { display: flex; flex-direction: column; gap: 8px; }
+.section__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.section__eyebrow { color: var(--ink); }
+.section--pull-up { margin-top: -16px; }
+.meta-column { gap: 8px; padding-top: 24px; }
+.synthesis-body { padding-top: 36px; }

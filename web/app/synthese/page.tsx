@@ -4,9 +4,10 @@ import { axisPosition, formatShort, KINDS, synthesisHref } from "@/lib/format";
 import { ArticleImage } from "@/components/ArticleImage";
 import { Ratings } from "@/components/Ratings";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { AsideCard, AsideColumn, Columns, MainColumn, Page, PageHeader, Section } from "@/components/layout";
 import { isVideo } from "@/lib/video";
 import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
-import { ChipNav, CoverageBar, CoverageLegend, Empty, KeywordChips, PageHeader } from "@/components/ui";
+import { ChipNav, CoverageBar, CoverageLegend, Empty, KeywordChips } from "@/components/ui";
 
 type Props = { searchParams: Promise<{ keyword?: string }> };
 
@@ -22,7 +23,7 @@ export default async function SynthesePage({ searchParams }: Props) {
 
   if (!keyword) {
     return (
-      <main className="page">
+      <Page>
         <PageHeader
           kicker={<strong>Synthèse multi-sources</strong>}
           title="Un sujet, toutes les sources"
@@ -30,7 +31,7 @@ export default async function SynthesePage({ searchParams }: Props) {
           maxWidth={720}
         />
         <ChipNav items={SUGGESTIONS.map((s) => ({ href: synthesisHref(s), label: s }))} />
-      </main>
+      </Page>
     );
   }
 
@@ -38,14 +39,14 @@ export default async function SynthesePage({ searchParams }: Props) {
 
   if (!res.ok) {
     return (
-      <main className="page">
+      <Page>
         <Empty
           title={res.status === 404 ? `Aucun contenu sur « ${keyword} »` : "La synthèse n'a pas pu être générée"}
           action={{ href: "/synthese", label: "Essayer un autre sujet" }}
         >
           {res.error}
         </Empty>
-      </main>
+      </Page>
     );
   }
 
@@ -91,7 +92,7 @@ export default async function SynthesePage({ searchParams }: Props) {
   const latest = articles.reduce((m, a) => (a.published_at > m ? a.published_at : m), articles[0]?.published_at ?? "");
 
   return (
-    <main className="page" style={{ gap: 0 }}>
+    <Page flush>
       <div className="kicker" style={{ marginBottom: 16 }}>
         <strong>Synthèse multi-sources</strong>
         {topics.length > 0 && <span>· {topics.join(", ")}</span>}
@@ -112,8 +113,8 @@ export default async function SynthesePage({ searchParams }: Props) {
         {latest && <span>Dernier contenu : {formatShort(latest)}</span>}
       </div>
 
-      <div className="two-col" style={{ paddingTop: 36 }}>
-        <div className="two-col__main">
+      <Columns className="synthesis-body">
+        <MainColumn>
           {warning && <div className="note note--warn">{warning}</div>}
           <section aria-labelledby="faits" className="card facts">
             <h2 id="faits" className="section-title" style={{ marginBottom: 6 }}>
@@ -126,10 +127,7 @@ export default async function SynthesePage({ searchParams }: Props) {
           </section>
           <Perspectives items={items} />
           {videos.length > 0 && (
-            <section aria-labelledby="videos" style={{ marginTop: 36 }}>
-              <h2 id="videos" className="section-title">
-                En vidéo
-              </h2>
+            <Section id="videos" title="En vidéo" gap={0}>
               <div className="synthesis-videos">
                 {videos.map((v) => (
                   <figure key={v.link}>
@@ -140,14 +138,13 @@ export default async function SynthesePage({ searchParams }: Props) {
                   </figure>
                 ))}
               </div>
-            </section>
+            </Section>
           )}
-        </div>
+        </MainColumn>
 
-        <aside className="two-col__aside">
+        <AsideColumn>
           <div id="axis-slot" />
-          <section aria-labelledby="couv" className="card aside-card">
-            <h2 id="couv">Couverture par type de source</h2>
+          <AsideCard id="couv" title="Couverture par type de source">
             <div style={{ marginBottom: 16 }}>
               <CoverageBar counts={counts} />
             </div>
@@ -158,12 +155,11 @@ export default async function SynthesePage({ searchParams }: Props) {
                 {blindSpot}
               </div>
             )}
-          </section>
+          </AsideCard>
           {related.length > 0 && (
-            <section aria-labelledby="mots" className="card aside-card">
-              <h2 id="mots">Mots-clés liés</h2>
+            <AsideCard id="mots" title="Mots-clés liés">
               <KeywordChips keywords={related} />
-            </section>
+            </AsideCard>
           )}
           <section aria-labelledby="corpus">
             <h2 id="corpus" style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
@@ -181,9 +177,9 @@ export default async function SynthesePage({ searchParams }: Props) {
               ))}
             </div>
           </section>
-        </aside>
-      </div>
-    </main>
+        </AsideColumn>
+      </Columns>
+    </Page>
   );
 }
 

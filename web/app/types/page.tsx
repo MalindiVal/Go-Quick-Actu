@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { topicHref } from "@/lib/format";
-import { Empty, PageHeader } from "@/components/ui";
+import { Empty } from "@/components/ui";
+import { Page, PageHeader } from "@/components/layout";
 
 // Rendue à la demande : au build, l'API n'est pas forcément joignable.
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Types d'actualité" };
 export default async function TypesPage() {
   const res = await api.sources.getTopics();
   return (
-    <main className="page">
+    <Page>
       <PageHeader title="Explorer par type" lede="Les principaux événements d'un type d'actualité, classés par importance." />
       {res.ok ? (
         <div className="grid-notable">
@@ -28,6 +29,6 @@ export default async function TypesPage() {
       ) : (
         <Empty title="Impossible de charger les types">{res.error}</Empty>
       )}
-    </main>
+    </Page>
   );
 }

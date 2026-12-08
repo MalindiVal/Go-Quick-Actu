@@ -3,7 +3,8 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { formatShort, topicHref } from "@/lib/format";
 import { Stories } from "@/components/Stories";
-import { ChipNav, Empty, PageHeader } from "@/components/ui";
+import { ChipNav, Empty } from "@/components/ui";
+import { AsideColumn, Columns, MainColumn, Page, PageHeader } from "@/components/layout";
 
 type Props = { params: Promise<{ topic: string }>; searchParams: Promise<{ hours?: string }> };
 
@@ -24,7 +25,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const res = await api.syntheses.byTopic(topic, hours);
 
   return (
-    <main className="page">
+    <Page>
       <PageHeader
         kicker={<Link href="/types">Types d&apos;actualité</Link>}
         title={res.ok ? res.data.topic : topic}
@@ -39,20 +40,18 @@ export default async function TopicPage({ params, searchParams }: Props) {
 
       {res.ok ? (
         <>
-          <section className="two-col">
-            <div className="two-col__main" style={{ gap: 10 }}>
-              <h2 className="eyebrow" style={{ color: "var(--ink)" }}>
-                L&apos;essentiel
-              </h2>
+          <Columns as="section">
+            <MainColumn gap={10}>
+              <h2 className="eyebrow section__eyebrow">L&apos;essentiel</h2>
               <p className="lede">{res.data.overview}</p>
-            </div>
-            <div className="two-col__aside subtle" style={{ gap: 8, paddingTop: 24 }}>
+            </MainColumn>
+            <AsideColumn as="div" className="subtle meta-column">
               <div>
                 <strong style={{ color: "var(--ink)" }}>{res.data.articles_count}</strong> contenus analysés
               </div>
               <div>Depuis le {formatShort(res.data.period_start)}</div>
-            </div>
-          </section>
+            </AsideColumn>
+          </Columns>
           <Stories stories={res.data.stories} />
         </>
       ) : res.status === 404 ? (
@@ -64,6 +63,6 @@ export default async function TopicPage({ params, searchParams }: Props) {
           {res.error}
         </Empty>
       )}
-    </main>
+    </Page>
   );
 }

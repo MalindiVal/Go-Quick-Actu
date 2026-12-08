@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { api, type Source } from "@/lib/api";
 import { KINDS, KIND_LABEL, topicHref } from "@/lib/format";
-import { Empty, KindTag, PageHeader } from "@/components/ui";
+import { Empty, KindTag } from "@/components/ui";
+import { Page, PageHeader, Section } from "@/components/layout";
 
 // Rendue à la demande : au build, l'API n'est pas forcément joignable.
 export const dynamic = "force-dynamic";
@@ -13,14 +14,14 @@ export default async function SourcesPage() {
   const res = await api.sources.getAll();
   if (!res.ok)
     return (
-      <main className="page">
+      <Page>
         <Empty title="Impossible de charger les sources">{res.error}</Empty>
-      </main>
+      </Page>
     );
 
   const { sources, note } = res.data;
   return (
-    <main className="page">
+    <Page>
       <PageHeader
         title={`Les ${sources.length} sources`}
         lede="Médias généralistes, presse d'investigation, chaînes vidéo, presse spécialisée, institutions, réseaux sociaux et partis politiques. Les titres et partis qui ne publient pas de flux RSS accessible ne peuvent pas être suivis."
@@ -29,10 +30,7 @@ export default async function SourcesPage() {
         <div className="note note--sand">{note}</div>
       </PageHeader>
       {groups(sources).map((g) => (
-        <section key={g.id} aria-labelledby={"g-" + g.id} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <h2 id={"g-" + g.id} className="section-title">
-            {g.title} · {g.list.length}
-          </h2>
+        <Section key={g.id} id={"g-" + g.id} title={`${g.title} · ${g.list.length}`}>
           <div className="table-wrap card">
             <table className="source-table">
               <thead>
@@ -61,9 +59,9 @@ export default async function SourcesPage() {
               </tbody>
             </table>
           </div>
-        </section>
+        </Section>
       ))}
-    </main>
+    </Page>
   );
 }
 

@@ -5,6 +5,7 @@ import { formatDay, formatTime, topicHref } from "@/lib/format";
 import { Stories } from "@/components/Stories";
 import { TrendStrip } from "@/components/Trends";
 import { ChipNav, Empty } from "@/components/ui";
+import { AsideColumn, Columns, MainColumn, Page, Section } from "@/components/layout";
 
 type Props = { searchParams: Promise<{ edition?: string; date?: string }> };
 
@@ -28,7 +29,7 @@ export default async function Home({ searchParams }: Props) {
   };
 
   return (
-    <main className="page">
+    <Page>
       <section className="divider" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "20px 32px" }}>
         <div style={{ flex: "1 1 360px" }}>
           <div className="kicker" style={{ marginBottom: 6 }}>
@@ -48,29 +49,25 @@ export default async function Home({ searchParams }: Props) {
       </section>
 
       {trending.ok && trending.data.trends.length > 0 && (
-        <section aria-labelledby="tendances" style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: -16 }}>
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16 }}>
-            <h2 id="tendances" className="eyebrow" style={{ color: "var(--ink)" }}>
-              Tendances des dernières 24 h
-            </h2>
-            <Link href="/tendances" className="subtle">
-              Toutes les tendances →
-            </Link>
-          </div>
+        <Section
+          id="tendances"
+          title="Tendances des dernières 24 h"
+          titleVariant="eyebrow"
+          action={{ href: "/tendances", label: "Toutes les tendances →" }}
+          className="section--pull-up"
+        >
           <TrendStrip trends={trending.data.trends} />
-        </section>
+        </Section>
       )}
 
       {digest.ok ? (
         <>
-          <section className="two-col">
-            <div className="two-col__main" style={{ gap: 10 }}>
-              <h2 className="eyebrow" style={{ color: "var(--ink)" }}>
-                L&apos;essentiel
-              </h2>
+          <Columns as="section">
+            <MainColumn gap={10}>
+              <h2 className="eyebrow section__eyebrow">L&apos;essentiel</h2>
               <p className="lede">{digest.data.overview}</p>
-            </div>
-            <div className="two-col__aside subtle" style={{ gap: 8, paddingTop: 24 }}>
+            </MainColumn>
+            <AsideColumn as="div" className="subtle meta-column">
               <div>
                 <strong style={{ color: "var(--ink)" }}>{digest.data.articles_count}</strong> contenus analysés
               </div>
@@ -78,8 +75,8 @@ export default async function Home({ searchParams }: Props) {
                 Période : {formatTime(digest.data.period_start)} – {formatTime(digest.data.period_end)}
               </div>
               <div>Générée à {formatTime(digest.data.generated_at)}</div>
-            </div>
-          </section>
+            </AsideColumn>
+          </Columns>
           {digest.data.stories.length > 0 ? (
             <Stories stories={digest.data.stories} />
           ) : (
@@ -95,13 +92,10 @@ export default async function Home({ searchParams }: Props) {
       )}
 
       {topics.ok && (
-        <section aria-labelledby="types" style={{ display: "flex", flexDirection: "column", gap: 14, borderTop: "1px solid #ddd6c8", paddingTop: 28 }}>
-          <h2 id="types" className="title-l" style={{ fontSize: 24 }}>
-            Explorer par type
-          </h2>
+        <Section id="types" title="Explorer par type" titleVariant="large" divided gap={14}>
           <ChipNav scroll items={topics.data.topics.map((t) => ({ href: topicHref(t), label: t }))} />
-        </section>
+        </Section>
       )}
-    </main>
+    </Page>
   );
 }
