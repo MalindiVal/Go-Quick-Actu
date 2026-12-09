@@ -2,6 +2,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { EDITIONS, currentEdition, editionTitle, isEdition, type EditionId } from "@/lib/editions";
 import { formatDay, formatTime, topicHref } from "@/lib/format";
+import { LiveUpdates } from "@/components/LiveUpdates";
 import { Stories } from "@/components/Stories";
 import { TrendStrip } from "@/components/Trends";
 import { ChipNav, Empty } from "@/components/ui";
@@ -62,6 +63,7 @@ export default async function Home({ searchParams }: Props) {
 
       {digest.ok ? (
         <>
+          {edition === "direct" && <LiveUpdates generatedAt={digest.data.generated_at} />}
           <Columns as="section">
             <MainColumn gap={10}>
               <h2 className="eyebrow section__eyebrow">L&apos;essentiel</h2>
