@@ -1,9 +1,10 @@
 import { Empty } from "@/components/ui";
+import { Page } from "@/components/layout";
 
 export default function NotFound() {
   return (
-    <main className="page">
+    <Page>
       <Empty title="Page introuvable" action={{ href: "/", label: "Retour aux éditions" }} />
-    </main>
+    </Page>
   );
 }

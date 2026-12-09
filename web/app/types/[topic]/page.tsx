@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getTopicSynthesis } from "@/lib/api";
+import { api } from "@/lib/api";
 import { formatShort, topicHref } from "@/lib/format";
 import { Stories } from "@/components/Stories";
-import { Empty } from "@/components/ui";
+import { ChipNav, Empty } from "@/components/ui";
+import { AsideColumn, Columns, MainColumn, Page, PageHeader } from "@/components/layout";
 
 type Props = { params: Promise<{ topic: string }>; searchParams: Promise<{ hours?: string }> };
 
@@ -21,47 +22,36 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const topic = decodeURIComponent((await params).topic);
   const requested = Number((await searchParams).hours);
   const hours = PERIODS.some((p) => p.hours === requested) ? requested : 24;
-  const res = await getTopicSynthesis(topic, hours);
+  const res = await api.syntheses.byTopic(topic, hours);
 
   return (
-    <main className="page">
-      <section className="divider" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "20px 32px" }}>
-        <div style={{ flex: "1 1 360px" }}>
-          <div className="kicker" style={{ marginBottom: 6 }}>
-            <Link href="/types">Types d&apos;actualité</Link>
-          </div>
-          <h1 className="title-xl">{res.ok ? res.data.topic : topic}</h1>
-        </div>
-        <nav aria-label="Période" className="tabs">
-          {PERIODS.map((p) => (
-            <Link
-              key={p.hours}
-              href={`${topicHref(topic)}?hours=${p.hours}`}
-              className="tab"
-              aria-current={p.hours === hours ? "page" : undefined}
-            >
-              {p.label}
-            </Link>
-          ))}
-        </nav>
-      </section>
+    <Page>
+      <PageHeader
+        kicker={<Link href="/types">Types d&apos;actualité</Link>}
+        title={res.ok ? res.data.topic : topic}
+        aside={
+          <ChipNav
+            label="Période"
+            variant="tabs"
+            items={PERIODS.map((p) => ({ href: `${topicHref(topic)}?hours=${p.hours}`, label: p.label, current: p.hours === hours }))}
+          />
+        }
+      />
 
       {res.ok ? (
         <>
-          <section className="two-col">
-            <div className="two-col__main" style={{ gap: 10 }}>
-              <h2 className="eyebrow" style={{ color: "var(--ink)" }}>
-                L&apos;essentiel
-              </h2>
+          <Columns as="section">
+            <MainColumn gap={10}>
+              <h2 className="eyebrow section__eyebrow">L&apos;essentiel</h2>
               <p className="lede">{res.data.overview}</p>
-            </div>
-            <div className="two-col__aside subtle" style={{ gap: 8, paddingTop: 24 }}>
+            </MainColumn>
+            <AsideColumn as="div" className="subtle meta-column">
               <div>
                 <strong style={{ color: "var(--ink)" }}>{res.data.articles_count}</strong> contenus analysés
               </div>
               <div>Depuis le {formatShort(res.data.period_start)}</div>
-            </div>
-          </section>
+            </AsideColumn>
+          </Columns>
           <Stories stories={res.data.stories} />
         </>
       ) : res.status === 404 ? (
@@ -73,6 +63,6 @@ export default async function TopicPage({ params, searchParams }: Props) {
           {res.error}
         </Empty>
       )}
-    </main>
+    </Page>
   );
 }

@@ -49,7 +49,7 @@ const (
 // readers can factor source leaning into how they read an article, not as
 // an authoritative judgment.
 type Source struct {
-	Name             string `json:"name"`
+	Name string `json:"name"`
 	// URL is the feed: read from the file, never sent by the API.
 	URL              string `json:"-"`
 	Kind             Kind   `json:"type"`
@@ -64,13 +64,21 @@ type Source struct {
 	// Video marks a YouTube channel: its items are videos, shown with a
 	// player rather than as text articles.
 	Video bool `json:"video,omitempty"`
+	// FactCheck marks a fact-checking desk or outlet: its articles check
+	// claims (true, false, misleading...) rather than report news.
+	FactCheck bool `json:"factcheck,omitempty"`
 }
 
 // VideoSources returns the names of the YouTube channels.
-func VideoSources() []string {
+func VideoSources() []string { return names(func(s Source) bool { return s.Video }) }
+
+// FactCheckSources returns the names of the fact-checking sources.
+func FactCheckSources() []string { return names(func(s Source) bool { return s.FactCheck }) }
+
+func names(keep func(Source) bool) []string {
 	var out []string
 	for _, s := range FeedSources {
-		if s.Video {
+		if keep(s) {
 			out = append(out, s.Name)
 		}
 	}
@@ -93,6 +101,7 @@ type fileSource struct {
 	Specialty        string `json:"specialty,omitempty"`
 	Investigative    bool   `json:"investigative,omitempty"`
 	Video            bool   `json:"video,omitempty"`
+	FactCheck        bool   `json:"factcheck,omitempty"`
 }
 
 func mustLoad() []Source {
@@ -137,6 +146,7 @@ func Parse(data []byte) ([]Source, error) {
 			Specialty:        strings.TrimSpace(f.Specialty),
 			Investigative:    f.Investigative,
 			Video:            f.Video,
+			FactCheck:        f.FactCheck,
 		}
 		if err := check(s, names, urls); err != nil {
 			label := s.Name
@@ -170,8 +180,8 @@ func check(s Source, names, urls map[string]bool) error {
 	default:
 		return fmt.Errorf("type %q inconnu (media, official, social ou party)", s.Kind)
 	}
-	if s.Kind != KindMedia && (s.Specialty != "" || s.Investigative || s.Video) {
-		return fmt.Errorf("specialty, investigative et video sont réservés au type media")
+	if s.Kind != KindMedia && (s.Specialty != "" || s.Investigative || s.Video || s.FactCheck) {
+		return fmt.Errorf("specialty, investigative, video et factcheck sont réservés au type media")
 	}
 	if s.Specialty != "" && !topics.IsValid(s.Specialty) {
 		return fmt.Errorf("spécialité %q absente des types d'actualité", s.Specialty)

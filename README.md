@@ -4,7 +4,7 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 
 ## Fonctionnalités
 
-- **Agrégation RSS/Atom** de 69 sources de quatre types (`type` dans l'API) :
+- **Agrégation RSS/Atom** de 75 sources de quatre types (`type` dans l'API) :
   - `media` : France Info, Le Figaro, Le Monde, Libération, 20 Minutes, L'Express, BFM TV, France 24, RFI et Ouest-France, chacun avec une orientation éditoriale indicative ;
   - `media` aussi, la **presse d'investigation**, marquée `"investigative": true` : Mediapart, Le Canard enchaîné, Disclose, Blast, Off Investigation, StreetPress, Basta!, Les Jours, et localement Mediacités, Splann! (Bretagne), Marsactu (Marseille) et Le Poulpe (Normandie). L'Informé et Arrêt sur images n'y figurent pas : pas de flux RSS exploitable ;
   - `media` aussi, la **presse spécialisée**, avec son type d'actualité dans `specialty` :
@@ -40,6 +40,7 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 - **IA locale** : un modèle servi par [Ollama](https://ollama.com) (`qwen3.5:4b` par défaut). Aucune donnée ne sort de la machine, même si une clé API cloud est renseignée. Le repli vers Claude puis OpenAI ne s'active qu'avec `IA_FALLBACK=true`.
 - **Images** : chaque article garde l'image fournie par son flux (enclosure, `media:content`, `media:thumbnail` ou première image de la description). Pour la presse dont le flux n'en a pas, l'image de partage de la page (`og:image`) est lue une fois, à l'arrivée de l'article. Les articles plus anciens reçoivent leur image aux agrégations suivantes, au plus 300 pages lues par passage, sans nouvel appel à l'IA. Le champ `image` est renvoyé avec les articles, et chaque événement des résumés reçoit l'image d'un de ses articles, de la presse en priorité. Le front affiche les images depuis le site du média, avec son nom en crédit. Libération et La Tribune n'en fournissent pas.
 - **Vidéos YouTube** : 10 chaînes d'information (HugoDécrypte, Brut, Le Média, Thinkerview, Arte, Euronews et les chaînes vidéo du Monde, de franceinfo, France 24 et BFM TV) sont lues par leur flux Atom public, sans clé d'API. Leurs vidéos passent par la même analyse IA que les articles (types, mots-clés) et comptent dans les tendances et les synthèses. Le front les affiche sur `/videos` et dans une section « En vidéo » des synthèses, avec un lecteur `youtube-nocookie` chargé seulement au clic.
+- **Fact-checking** : 6 rubriques de vérification sont suivies (Les Décodeurs du Monde, CheckNews de Libération, Vrai ou faux de franceinfo, Fake Off de 20 Minutes, Les Surligneurs, Conspiracy Watch), marquées `factcheck` dans `sources.json`. Chaque synthèse affiche une section « Vérifications des faits » avec leurs articles des 30 derniers jours sur le sujet. Avec une clé `FACTCHECK_API_KEY`, elle montre aussi les affirmations vérifiées par les fact-checkeurs francophones recensés par [Google Fact Check Tools](https://toolbox.google.com/factcheck/explorer), avec leur verdict (« Faux », « Trompeur »…) coloré selon son sens. Seul le sujet recherché est envoyé à Google. La page `/verifications` liste les dernières vérifications.
 - **Notes des films, séries et jeux** : pour les articles Cinéma, Télévision et Gaming, l'IA repère l'œuvre dont parle l'article (un seul film, une seule série ou un seul jeu, avec son titre original s'il est connu). Ses notes sont ensuite cherchées :
   - films et séries : **IMDb**, **Metacritic** et Rotten Tomatoes via [OMDb](https://www.omdbapi.com) (`OMDB_API_KEY`) ;
   - jeux : **OpenCritic** via son API officielle sur RapidAPI (`OPENCRITIC_API_KEY`) et **Metacritic** via [RAWG](https://rawg.io/apidocs) (`RAWG_API_KEY`).
@@ -111,6 +112,7 @@ Le dossier [`web/`](web) contient le site, en Next.js. La pile Docker Compose le
 | `/` | Éditions de 8h, 12h, 20h et direct. Les événements sont mis en page selon leur importance | `GET /digest` |
 | `/tendances?heures=…` | Sujets tendances sur 6 h, 24 h, 3 jours ou 7 jours, puis tendances Google et Reddit avec leur couverture par la presse. Les 10 premiers sujets figurent aussi sur la page d'accueil | `GET /trending`, `GET /trending/social` |
 | `/videos?heures=…&chaine=…` | Dernières vidéos des chaînes YouTube sur 24 h, 48 h ou 7 jours, filtrables par chaîne | `GET /videos` |
+| `/verifications?heures=…` | Derniers articles des rubriques de fact-checking sur 48 h, 7 jours ou 30 jours | `GET /factchecks` |
 | `/synthese?keyword=…` | Faits communs, angle de chaque source, frise gauche–droite, couverture par type de source, angle mort | `GET /synthesis` |
 | `/types`, `/types/<type>` | Principaux événements d'un type sur 24 h, 3 jours ou 7 jours | `GET /synthesis/topic` |
 | `/sources` | Les sources, leur type et leur orientation indicative | `GET /sources` |
@@ -186,6 +188,7 @@ cp .env.example .env
 | `OMDB_API_KEY` | Notes IMDb, Metacritic et Rotten Tomatoes des films et séries ([clé gratuite](https://www.omdbapi.com/apikey.aspx)) | sans elle, pas de notes de films |
 | `OPENCRITIC_API_KEY` | Notes OpenCritic des jeux (API officielle sur RapidAPI) | sans elle, pas de note OpenCritic |
 | `RAWG_API_KEY` | Notes Metacritic des jeux ([clé gratuite](https://rawg.io/apidocs)) | sans elle, pas de note Metacritic des jeux |
+| `FACTCHECK_API_KEY` | Verdicts des fact-checkeurs dans les synthèses ([clé d'API Google Cloud gratuite](https://developers.google.com/fact-check/tools/api), API « Fact Check Tools » activée) | sans elle, seuls les articles des sources de fact-checking sont affichés |
 | `SOURCES_FILE` | Fichier JSON des sources qui remplace la liste intégrée au binaire (Docker Compose y monte `sources/sources.json`) | la liste `sources/sources.json` intégrée à la compilation |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Application Reddit gratuite de type « script » ([reddit.com/prefs/apps](https://www.reddit.com/prefs/apps)), pour les tendances Reddit | sans elles, Reddit n'est pas suivi |
 | `REDDIT_SUBREDDITS` | Communautés suivies, séparées par des virgules | `france` |
@@ -238,6 +241,7 @@ Dans un conteneur, `localhost` désigne le conteneur lui-même. Pour joindre un 
 | `GET` | `/trending?hours=…&limit=…` | Sujets tendances (`hours` de 1 à 168, 24 par défaut) |
 | `GET` | `/trending/social` | Tendances Google Trends et Reddit, avec leur couverture par la presse |
 | `GET` | `/videos` | Dernières vidéos des chaînes YouTube (`hours` 1–168, défaut 48 ; `limit` 1–60, défaut 24) |
+| `GET` | `/factchecks` | Vérifications des faits : articles des sources `factcheck` et, avec `keyword` et `FACTCHECK_API_KEY`, verdicts Google Fact Check (`keyword` : sujet, cherché sur 30 jours ; sinon `hours` 1–720, défaut 168 ; `limit` 1–60, défaut 20) |
 | `GET` | `/synthesis?keyword=…&limit=…` | Synthèse multi-sources pour un mot-clé |
 | `GET` | `/synthesis/topic?topic=…&hours=…&min_level=…` | Principaux événements d'un type |
 | `GET` | `/digest?edition=…&date=…&min_level=…` | Résumé de l'actualité : `8h`, `12h`, `20h` ou `direct` |
@@ -364,6 +368,7 @@ Les sources sont dans [`sources/sources.json`](sources/sources.json) :
 | `specialty` | non | presse spécialisée : un des types d'actualité (`GET /topics`) |
 | `investigative` | non | `true` pour la presse d'investigation |
 | `video` | non | `true` pour une chaîne YouTube (page `/videos`) |
+| `factcheck` | non | `true` pour une rubrique ou un média de vérification des faits (page `/verifications`) |
 
 Le fichier est vérifié au démarrage : un champ mal orthographié, un type inconnu ou un doublon arrête l'API avec la raison. Avec Docker Compose, il est monté dans le conteneur : `docker compose restart app` suffit pour prendre en compte une modification. Sans Docker, relancer l'API, ou donner un autre fichier avec `SOURCES_FILE`. Une source retirée du fichier n'est plus lue, mais ses articles déjà enregistrés restent.
 

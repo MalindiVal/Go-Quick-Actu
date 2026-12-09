@@ -1,8 +1,10 @@
 "use client";
 
+import { Page } from "@/components/layout";
+
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
-    <main className="page">
+    <Page>
       <div className="card empty">
         <h2 className="section-title">Une erreur est survenue</h2>
         <p>La page n&apos;a pas pu s&apos;afficher.</p>
@@ -10,6 +12,6 @@ export default function Error({ reset }: { error: Error; reset: () => void }) {
           Réessayer
         </button>
       </div>
-    </main>
+    </Page>
   );
 }

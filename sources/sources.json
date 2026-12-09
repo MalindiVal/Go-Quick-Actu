@@ -362,6 +362,48 @@
       "video": true
     },
     {
+      "name": "Les Décodeurs (Le Monde)",
+      "type": "media",
+      "url": "https://www.lemonde.fr/les-decodeurs/rss_full.xml",
+      "political_leaning": "Centre gauche - rubrique de vérification du Monde",
+      "factcheck": true
+    },
+    {
+      "name": "CheckNews (Libération)",
+      "type": "media",
+      "url": "https://www.liberation.fr/arc/outboundfeeds/rss/category/checknews/?outputType=xml",
+      "political_leaning": "Gauche - rubrique de vérification de Libération",
+      "factcheck": true
+    },
+    {
+      "name": "Vrai ou faux (franceinfo)",
+      "type": "media",
+      "url": "https://www.franceinfo.fr/vrai-ou-fake.rss",
+      "political_leaning": "Service public - ligne éditoriale neutre",
+      "factcheck": true
+    },
+    {
+      "name": "Fake Off (20 Minutes)",
+      "type": "media",
+      "url": "https://www.20minutes.fr/feeds/rss-fake-off.xml",
+      "political_leaning": "Généraliste - ligne éditoriale peu marquée",
+      "factcheck": true
+    },
+    {
+      "name": "Les Surligneurs",
+      "type": "media",
+      "url": "https://www.lessurligneurs.eu/feed/",
+      "political_leaning": "Juristes universitaires - vérification juridique, non partisane",
+      "factcheck": true
+    },
+    {
+      "name": "Conspiracy Watch",
+      "type": "media",
+      "url": "https://www.conspiracywatch.info/feed",
+      "political_leaning": "Observatoire du conspirationnisme - indépendant",
+      "factcheck": true
+    },
+    {
       "name": "Assemblée nationale",
       "type": "official",
       "url": "https://www.assemblee-nationale.fr/dyn/rss/communiques-de-presse.xml",

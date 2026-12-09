@@ -1,6 +1,4 @@
-// Client de l'API Go. Appelé uniquement côté serveur (Server Components),
-// donc API_URL n'est jamais exposée au navigateur et l'API n'a pas besoin
-// de CORS.
+// Types des réponses de l'API Go.
 
 export type SourceKind = "media" | "official" | "social" | "party";
 
@@ -107,6 +105,8 @@ export type Source = {
   investigative?: boolean;
   // Chaîne YouTube : ses contenus sont des vidéos.
   video?: boolean;
+  // Rubrique ou média de vérification des faits.
+  factcheck?: boolean;
 };
 
 export type TrendStatus = "new" | "rising" | "steady";
@@ -148,69 +148,43 @@ export type SocialPlatform = {
 
 export type SocialTrendingResponse = { press_window_hours: number; platforms: SocialPlatform[] };
 
-export type ApiResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number; error: string };
-
-export const API_URL = (process.env.API_URL ?? "http://localhost:8080").replace(/\/$/, "");
-
-async function get<T>(path: string, revalidate: number): Promise<ApiResult<T>> {
-  let res: Response;
-  try {
-    res = await fetch(API_URL + path, { next: { revalidate } });
-  } catch {
-    return { ok: false, status: 0, error: "L'API ne répond pas. Vérifie qu'elle tourne sur " + API_URL + "." };
-  }
-  const body = await res.json().catch(() => null);
-  if (!res.ok) {
-    const error = body && typeof body.error === "string" ? body.error : "Erreur " + res.status;
-    return { ok: false, status: res.status, error };
-  }
-  return { ok: true, data: body as T };
-}
-
-const qs = (params: Record<string, string | number | undefined>) => {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") p.set(k, String(v));
-  return p.toString();
-};
-
-// Les éditions planifiées ne changent plus une fois générées ; le direct
-// est régénéré par l'API toutes les quelques minutes.
-export function getDigest(edition: string, date?: string) {
-  return get<Edition>("/digest?" + qs({ edition, date }), edition === "direct" ? 60 : 300);
-}
-
-// Une synthèse coûte un appel au modèle : on la garde 15 minutes.
-export function getSynthesis(keyword: string) {
-  return get<SynthesisResponse>("/synthesis?" + qs({ keyword }), 900);
-}
-
-export function getTopicSynthesis(topic: string, hours: number) {
-  return get<TopicSynthesis>("/synthesis/topic?" + qs({ topic, hours }), 900);
-}
-
-export function getSources() {
-  return get<{ sources: Source[]; note: string }>("/sources", 3600);
-}
-
-export function getTopics() {
-  return get<{ topics: string[] }>("/topics", 3600);
-}
-
-// Les tendances se calculent sans appel au modèle : 5 minutes suffisent.
-export function getTrending(hours = 24, limit = 15) {
-  return get<TrendingResponse>("/trending?" + qs({ hours, limit }), 300);
-}
-
-// L'API garde elle-même les tendances des plateformes 10 minutes.
-export function getSocialTrending() {
-  return get<SocialTrendingResponse>("/trending/social", 600);
-}
-
 export type VideosResponse = { hours: number; channels: string[]; videos: Article[] };
 
-// Les chaînes publient au plus quelques vidéos par heure.
-export function getVideos(hours = 48, limit = 24) {
-  return get<VideosResponse>("/videos?" + qs({ hours, limit }), 300);
-}
+export type VerdictTone = "false" | "mixed" | "true" | "other";
+
+// Vérification publiée d'une affirmation (Google Fact Check Tools).
+export type FactCheckReview = {
+  claim: string;
+  claimant?: string;
+  claim_date?: string;
+  publisher: string;
+  title?: string;
+  url: string;
+  review_date?: string;
+  verdict: string;
+  tone: VerdictTone;
+};
+
+export type FactChecksResponse = {
+  keyword: string;
+  hours: number;
+  sources: string[];
+  // Articles des sources de fact-checking.
+  articles: Article[];
+  // Verdicts Google Fact Check : seulement avec un mot-clé et une clé d'API.
+  reviews: FactCheckReview[];
+  reviews_enabled: boolean;
+  reviews_error?: string;
+};
+
+export type SourcesResponse = { sources: Source[]; note: string };
+
+export type TopicsResponse = { topics: string[] };
+
+export type AggregateResponse = { message?: string };
+
+// Résultat d'un appel : les pages affichent l'erreur au lieu de planter.
+// status vaut 0 quand l'API ne répond pas.
+export type ApiResult<T> =
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; error: string };

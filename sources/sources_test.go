@@ -97,3 +97,12 @@ func TestParseRejects(t *testing.T) {
 		t.Errorf("source valide : %+v, %v", list, err)
 	}
 }
+
+func TestFactCheckSources(t *testing.T) {
+	if len(FactCheckSources()) == 0 {
+		t.Fatal("aucune source de fact-checking")
+	}
+	if _, err := Parse([]byte(`{"sources": [{"name": "A", "type": "party", "url": "https://a.fr/1", "factcheck": true}]}`)); err == nil {
+		t.Error("factcheck accepté hors du type media")
+	}
+}

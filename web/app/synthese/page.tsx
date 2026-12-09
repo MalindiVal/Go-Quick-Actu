@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { getSources, getSynthesis, type SourceKind } from "@/lib/api";
+import { api, type SourceKind } from "@/lib/api";
 import { axisPosition, formatShort, KINDS, synthesisHref } from "@/lib/format";
 import { ArticleImage } from "@/components/ArticleImage";
 import { Ratings } from "@/components/Ratings";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { FactCheckArticles, FactCheckReviews } from "@/components/FactChecks";
+import { AsideCard, AsideColumn, Columns, MainColumn, Page, PageHeader, Section } from "@/components/layout";
 import { isVideo } from "@/lib/video";
 import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
-import { CoverageBar, CoverageLegend, Empty } from "@/components/ui";
+import { ChipNav, CoverageBar, CoverageLegend, Empty, KeywordChips } from "@/components/ui";
 
 type Props = { searchParams: Promise<{ keyword?: string }> };
 
@@ -23,40 +24,30 @@ export default async function SynthesePage({ searchParams }: Props) {
 
   if (!keyword) {
     return (
-      <main className="page">
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 720 }}>
-          <div className="kicker">
-            <strong>Synthèse multi-sources</strong>
-          </div>
-          <h1 className="title-xl">Un sujet, toutes les sources</h1>
-          <p className="lede muted">
-            Tape un mot-clé dans la recherche : l&apos;IA rassemble les faits que toutes les sources rapportent, puis montre comment chacune
-            les présente.
-          </p>
-        </div>
-        <div className="chips">
-          {SUGGESTIONS.map((s) => (
-            <Link key={s} href={synthesisHref(s)} className="chip">
-              {s}
-            </Link>
-          ))}
-        </div>
-      </main>
+      <Page>
+        <PageHeader
+          kicker={<strong>Synthèse multi-sources</strong>}
+          title="Un sujet, toutes les sources"
+          lede="Tape un mot-clé dans la recherche : l'IA rassemble les faits que toutes les sources rapportent, puis montre comment chacune les présente."
+          maxWidth={720}
+        />
+        <ChipNav items={SUGGESTIONS.map((s) => ({ href: synthesisHref(s), label: s }))} />
+      </Page>
     );
   }
 
-  const [res, sources] = await Promise.all([getSynthesis(keyword), getSources()]);
+  const [res, sources, checks] = await Promise.all([api.syntheses.byKeyword(keyword), api.sources.getAll(), api.factchecks.byKeyword(keyword)]);
 
   if (!res.ok) {
     return (
-      <main className="page">
+      <Page>
         <Empty
           title={res.status === 404 ? `Aucun contenu sur « ${keyword} »` : "La synthèse n'a pas pu être générée"}
           action={{ href: "/synthese", label: "Essayer un autre sujet" }}
         >
           {res.error}
         </Empty>
-      </main>
+      </Page>
     );
   }
 
@@ -102,7 +93,7 @@ export default async function SynthesePage({ searchParams }: Props) {
   const latest = articles.reduce((m, a) => (a.published_at > m ? a.published_at : m), articles[0]?.published_at ?? "");
 
   return (
-    <main className="page" style={{ gap: 0 }}>
+    <Page flush>
       <div className="kicker" style={{ marginBottom: 16 }}>
         <strong>Synthèse multi-sources</strong>
         {topics.length > 0 && <span>· {topics.join(", ")}</span>}
@@ -123,8 +114,8 @@ export default async function SynthesePage({ searchParams }: Props) {
         {latest && <span>Dernier contenu : {formatShort(latest)}</span>}
       </div>
 
-      <div className="two-col" style={{ paddingTop: 36 }}>
-        <div className="two-col__main">
+      <Columns className="synthesis-body">
+        <MainColumn>
           {warning && <div className="note note--warn">{warning}</div>}
           <section aria-labelledby="faits" className="card facts">
             <h2 id="faits" className="section-title" style={{ marginBottom: 6 }}>
@@ -136,11 +127,19 @@ export default async function SynthesePage({ searchParams }: Props) {
             <p className="lede">{synthesis.summary}</p>
           </section>
           <Perspectives items={items} />
+          {checks.ok && (checks.data.reviews.length > 0 || checks.data.articles.length > 0) && (
+            <Section
+              id="verifications"
+              title="Vérifications des faits"
+              lede="Ce que les fact-checkeurs ont vérifié sur ce sujet ces 30 derniers jours : rumeurs, chiffres, déclarations."
+              gap={16}
+            >
+              <FactCheckReviews reviews={checks.data.reviews} />
+              <FactCheckArticles articles={checks.data.articles} />
+            </Section>
+          )}
           {videos.length > 0 && (
-            <section aria-labelledby="videos" style={{ marginTop: 36 }}>
-              <h2 id="videos" className="section-title">
-                En vidéo
-              </h2>
+            <Section id="videos" title="En vidéo" gap={0}>
               <div className="synthesis-videos">
                 {videos.map((v) => (
                   <figure key={v.link}>
@@ -151,14 +150,13 @@ export default async function SynthesePage({ searchParams }: Props) {
                   </figure>
                 ))}
               </div>
-            </section>
+            </Section>
           )}
-        </div>
+        </MainColumn>
 
-        <aside className="two-col__aside">
+        <AsideColumn>
           <div id="axis-slot" />
-          <section aria-labelledby="couv" className="card aside-card">
-            <h2 id="couv">Couverture par type de source</h2>
+          <AsideCard id="couv" title="Couverture par type de source">
             <div style={{ marginBottom: 16 }}>
               <CoverageBar counts={counts} />
             </div>
@@ -169,18 +167,11 @@ export default async function SynthesePage({ searchParams }: Props) {
                 {blindSpot}
               </div>
             )}
-          </section>
+          </AsideCard>
           {related.length > 0 && (
-            <section aria-labelledby="mots" className="card aside-card">
-              <h2 id="mots">Mots-clés liés</h2>
-              <div className="chips">
-                {related.map((k) => (
-                  <Link key={k} href={synthesisHref(k)} className="chip" style={{ fontSize: 13, minHeight: 36 }}>
-                    {k}
-                  </Link>
-                ))}
-              </div>
-            </section>
+            <AsideCard id="mots" title="Mots-clés liés">
+              <KeywordChips keywords={related} />
+            </AsideCard>
           )}
           <section aria-labelledby="corpus">
             <h2 id="corpus" style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
@@ -198,9 +189,9 @@ export default async function SynthesePage({ searchParams }: Props) {
               ))}
             </div>
           </section>
-        </aside>
-      </div>
-    </main>
+        </AsideColumn>
+      </Columns>
+    </Page>
   );
 }
 
