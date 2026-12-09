@@ -49,7 +49,7 @@ const (
 // readers can factor source leaning into how they read an article, not as
 // an authoritative judgment.
 type Source struct {
-	Name             string `json:"name"`
+	Name string `json:"name"`
 	// URL is the feed: read from the file, never sent by the API.
 	URL              string `json:"-"`
 	Kind             Kind   `json:"type"`
