@@ -120,6 +120,8 @@ Le dossier [`web/`](web) contient le site, en Next.js. La pile Docker Compose le
 
 Les pages sont rendues côté serveur : le navigateur ne parle qu'à Next.js, qui appelle l'API à l'adresse `API_URL`. L'API n'a donc pas besoin de CORS. Les réponses sont gardées en cache (synthèses 15 min, éditions et tendances 5 min, direct 1 min) pour ne pas relancer le modèle à chaque visite.
 
+Les Client Components lisent l'API avec les hooks de [`web/hooks/`](web/hooks) (`useDigest`, `useSynthesis`, `useTrending`, `useVideos`, `useFactChecks`…, construits sur `useApi`). Ils passent par le proxy de Next `/api/<route>` ([`web/app/api/[...path]/route.ts`](web/app/api/%5B...path%5D/route.ts)), qui relaie seulement les routes `GET` de l'API, avec les mêmes durées de cache. L'agrégation n'y passe pas : elle reste une Server Action. Sur l'édition direct, la page d'accueil relit ainsi le résumé chaque minute et propose d'afficher la nouvelle version.
+
 En développement :
 
 ```bash
