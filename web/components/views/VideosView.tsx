@@ -2,7 +2,7 @@
 
 import { useVideos } from "@/hooks";
 import { formatShort } from "@/lib/format";
-import { GridSkeleton } from "@/components/Skeletons";
+import { GridSkeleton } from "@/components/ui/skeletons/GridSkeleton";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { ChipNav, Empty, KeywordChips } from "@/components/ui";
 import { Grid, Page, PageHeader } from "@/components/layout";

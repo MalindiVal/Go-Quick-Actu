@@ -2,7 +2,7 @@
 
 import { useFactChecks } from "@/hooks";
 import { FactCheckArticles } from "@/components/FactChecks";
-import { ListSkeleton } from "@/components/Skeletons";
+import { ListSkeleton } from "@/components/ui/skeletons/ListSkeleton";
 import { ChipNav, Empty } from "@/components/ui";
 import { Page, PageHeader } from "@/components/layout";
 

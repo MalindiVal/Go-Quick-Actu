@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSources } from "@/hooks";
 import type { Source } from "@/lib/api/types";
 import { KINDS, KIND_LABEL, topicHref } from "@/lib/format";
-import { ListSkeleton } from "@/components/Skeletons";
+import { ListSkeleton } from "@/components/ui/skeletons/ListSkeleton";
 import { Empty, KindTag } from "@/components/ui";
 import { Page, PageHeader, Section } from "@/components/layout";
 

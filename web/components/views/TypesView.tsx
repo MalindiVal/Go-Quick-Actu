@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTopics } from "@/hooks";
 import { topicHref } from "@/lib/format";
-import { GridSkeleton } from "@/components/Skeletons";
+import { GridSkeleton } from "@/components/ui/skeletons/GridSkeleton";
 import { Empty } from "@/components/ui";
 import { Page, PageHeader } from "@/components/layout";
 

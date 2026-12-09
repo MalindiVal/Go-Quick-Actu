@@ -2,7 +2,7 @@
 
 import { useSocialTrends, useTrending } from "@/hooks";
 import { formatShort } from "@/lib/format";
-import { ListSkeleton } from "@/components/Skeletons";
+import { ListSkeleton } from "@/components/ui/skeletons/ListSkeleton";
 import { SocialTrends } from "@/components/SocialTrends";
 import { TrendList } from "@/components/Trends";
 import { ChipNav, Empty } from "@/components/ui";

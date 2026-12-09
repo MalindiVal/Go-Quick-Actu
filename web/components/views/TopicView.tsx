@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTopicSynthesis } from "@/hooks";
 import { formatShort, topicHref } from "@/lib/format";
-import { StoriesSkeleton } from "@/components/Skeletons";
+import { StoriesSkeleton } from "@/components/ui/skeletons/StoriesSkeleton";
 import { Stories } from "@/components/Stories";
 import { ChipNav, Empty } from "@/components/ui";
 import { AsideColumn, Columns, MainColumn, Page, PageHeader } from "@/components/layout";

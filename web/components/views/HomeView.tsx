@@ -5,7 +5,7 @@ import { useDigest, useTopics, useTrending } from "@/hooks";
 import { EDITIONS, editionTitle, type EditionId } from "@/lib/editions";
 import { formatDay, formatTime, topicHref } from "@/lib/format";
 import { LiveUpdates } from "@/components/LiveUpdates";
-import { StoriesSkeleton } from "@/components/Skeletons";
+import { StoriesSkeleton } from "@/components/ui/skeletons/StoriesSkeleton";
 import { Stories } from "@/components/Stories";
 import { TrendStrip } from "@/components/Trends";
 import { ChipNav, Empty, Skeleton } from "@/components/ui";

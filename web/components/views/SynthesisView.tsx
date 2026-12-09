@@ -8,7 +8,7 @@ import { ArticleImage } from "@/components/ArticleImage";
 import { FactCheckArticles, FactCheckReviews } from "@/components/FactChecks";
 import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
 import { Ratings } from "@/components/Ratings";
-import { SynthesisSkeleton } from "@/components/Skeletons";
+import { SynthesisSkeleton } from "@/components/ui/skeletons/SynthesisSkeleton";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { CoverageBar, CoverageLegend, Empty, KeywordChips } from "@/components/ui";
 import { AsideCard, AsideColumn, Columns, MainColumn, Page, Section } from "@/components/layout";
