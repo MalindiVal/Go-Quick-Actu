@@ -1,13 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { useDigest } from "@/hooks";
 import { formatTime } from "@/lib/format";
 
-export function LiveUpdates({ generatedAt }: { generatedAt: string }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+export function LiveUpdates({ generatedAt, onShow, pending }: { generatedAt: string; onShow: () => void; pending?: boolean }) {
   const { data } = useDigest("direct", undefined, { refreshInterval: 60_000 });
 
   const newer = data && Date.parse(data.generated_at) > Date.parse(generatedAt) ? data : undefined;
@@ -24,7 +20,7 @@ export function LiveUpdates({ generatedAt }: { generatedAt: string }) {
             className="link-arrow"
             style={{ background: "none", border: 0, padding: 0, color: "var(--link)", font: "inherit" }}
             disabled={pending}
-            onClick={() => startTransition(() => router.refresh())}
+            onClick={onShow}
           >
             {pending ? "Chargement…" : "Afficher →"}
           </button>
