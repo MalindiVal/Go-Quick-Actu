@@ -294,3 +294,21 @@ a.rating:hover { border-color: var(--ink); color: var(--ink); }
 .section--pull-up { margin-top: -16px; }
 .meta-column { gap: 8px; padding-top: 24px; }
 .synthesis-body { padding-top: 36px; }
+
+/* Fact-checking : verdicts et articles de vérification. */
+.verdict { display: inline-flex; align-items: center; align-self: flex-start; min-height: 24px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: #6b665c; white-space: nowrap; }
+.verdict--false { background: #b3261e; }
+.verdict--mixed { background: #b07a00; }
+.verdict--true { background: #2f7d32; }
+.factchecks { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.factcheck { display: flex; gap: 12px; align-items: flex-start; }
+.factcheck__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.factcheck__claim { font-family: var(--serif); font-size: 16px; line-height: 1.4; }
+.factcheck-articles { list-style: none; display: flex; flex-direction: column; }
+.factcheck-articles li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.factcheck-articles li.has-thumb { display: grid; grid-template-columns: 96px 1fr; column-gap: 14px; }
+.factcheck-articles li.has-thumb .article-thumb { width: 96px; height: 64px; grid-row: auto; }
+.factcheck-articles__meta { font-size: 12px; margin-bottom: 2px; }
+.factcheck-articles__title { font-family: var(--serif); font-size: 17px; line-height: 1.35; color: var(--ink); text-decoration: none; }
+.factcheck-articles__title:hover { text-decoration: underline; }
+.factcheck-articles__desc { font-size: 14px; line-height: 1.45; margin-top: 4px; }

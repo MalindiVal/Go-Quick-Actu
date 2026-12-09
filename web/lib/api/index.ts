@@ -9,6 +9,7 @@
 import { AggregationDAO } from "./implementations/AggregationDAO";
 import { APIClient } from "./implementations/APIClient";
 import { DigestDAO } from "./implementations/DigestDAO";
+import { FactCheckDAO } from "./implementations/FactCheckDAO";
 import { SourceDAO } from "./implementations/SourceDAO";
 import { SynthesisDAO } from "./implementations/SynthesisDAO";
 import { TrendingDAO } from "./implementations/TrendingDAO";
@@ -28,5 +29,6 @@ export const api = {
   sources: new SourceDAO(client),
   trending: new TrendingDAO(client),
   videos: new VideoDAO(client),
+  factchecks: new FactCheckDAO(client),
   aggregation: new AggregationDAO(client),
 };

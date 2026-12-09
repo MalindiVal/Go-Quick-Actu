@@ -4,6 +4,7 @@ import { axisPosition, formatShort, KINDS, synthesisHref } from "@/lib/format";
 import { ArticleImage } from "@/components/ArticleImage";
 import { Ratings } from "@/components/Ratings";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { FactCheckArticles, FactCheckReviews } from "@/components/FactChecks";
 import { AsideCard, AsideColumn, Columns, MainColumn, Page, PageHeader, Section } from "@/components/layout";
 import { isVideo } from "@/lib/video";
 import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
@@ -35,7 +36,7 @@ export default async function SynthesePage({ searchParams }: Props) {
     );
   }
 
-  const [res, sources] = await Promise.all([api.syntheses.byKeyword(keyword), api.sources.getAll()]);
+  const [res, sources, checks] = await Promise.all([api.syntheses.byKeyword(keyword), api.sources.getAll(), api.factchecks.byKeyword(keyword)]);
 
   if (!res.ok) {
     return (
@@ -126,6 +127,17 @@ export default async function SynthesePage({ searchParams }: Props) {
             <p className="lede">{synthesis.summary}</p>
           </section>
           <Perspectives items={items} />
+          {checks.ok && (checks.data.reviews.length > 0 || checks.data.articles.length > 0) && (
+            <Section
+              id="verifications"
+              title="Vérifications des faits"
+              lede="Ce que les fact-checkeurs ont vérifié sur ce sujet ces 30 derniers jours : rumeurs, chiffres, déclarations."
+              gap={16}
+            >
+              <FactCheckReviews reviews={checks.data.reviews} />
+              <FactCheckArticles articles={checks.data.articles} />
+            </Section>
+          )}
           {videos.length > 0 && (
             <Section id="videos" title="En vidéo" gap={0}>
               <div className="synthesis-videos">

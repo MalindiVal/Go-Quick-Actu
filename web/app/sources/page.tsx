@@ -24,7 +24,7 @@ export default async function SourcesPage() {
     <Page>
       <PageHeader
         title={`Les ${sources.length} sources`}
-        lede="Médias généralistes, presse d'investigation, chaînes vidéo, presse spécialisée, institutions, réseaux sociaux et partis politiques. Les titres et partis qui ne publient pas de flux RSS accessible ne peuvent pas être suivis."
+        lede="Médias généralistes, presse d'investigation, fact-checking, chaînes vidéo, presse spécialisée, institutions, réseaux sociaux et partis politiques. Les titres et partis qui ne publient pas de flux RSS accessible ne peuvent pas être suivis."
         maxWidth={760}
       >
         <div className="note note--sand">{note}</div>
@@ -71,8 +71,9 @@ function groups(sources: Source[]) {
   const media = sources.filter((s) => s.type === "media");
   const specialized = media.filter((s) => s.specialty).sort((a, b) => a.specialty!.localeCompare(b.specialty!, "fr"));
   return [
-    { id: "media", title: "Médias généralistes", specialized: false, list: media.filter((s) => !s.specialty && !s.investigative && !s.video) },
+    { id: "media", title: "Médias généralistes", specialized: false, list: media.filter((s) => !s.specialty && !s.investigative && !s.video && !s.factcheck) },
     { id: "investigative", title: "Presse d'investigation", specialized: false, list: media.filter((s) => s.investigative) },
+    { id: "factcheck", title: "Fact-checking", specialized: false, list: media.filter((s) => s.factcheck) },
     { id: "video", title: "Chaînes vidéo (YouTube)", specialized: false, list: media.filter((s) => s.video) },
     { id: "specialized", title: "Presse spécialisée", specialized: true, list: specialized },
     ...KINDS.filter((k) => k !== "media").map((k) => ({

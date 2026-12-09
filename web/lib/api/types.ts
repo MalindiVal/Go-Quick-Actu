@@ -105,6 +105,8 @@ export type Source = {
   investigative?: boolean;
   // Chaîne YouTube : ses contenus sont des vidéos.
   video?: boolean;
+  // Rubrique ou média de vérification des faits.
+  factcheck?: boolean;
 };
 
 export type TrendStatus = "new" | "rising" | "steady";
@@ -147,6 +149,33 @@ export type SocialPlatform = {
 export type SocialTrendingResponse = { press_window_hours: number; platforms: SocialPlatform[] };
 
 export type VideosResponse = { hours: number; channels: string[]; videos: Article[] };
+
+export type VerdictTone = "false" | "mixed" | "true" | "other";
+
+// Vérification publiée d'une affirmation (Google Fact Check Tools).
+export type FactCheckReview = {
+  claim: string;
+  claimant?: string;
+  claim_date?: string;
+  publisher: string;
+  title?: string;
+  url: string;
+  review_date?: string;
+  verdict: string;
+  tone: VerdictTone;
+};
+
+export type FactChecksResponse = {
+  keyword: string;
+  hours: number;
+  sources: string[];
+  // Articles des sources de fact-checking.
+  articles: Article[];
+  // Verdicts Google Fact Check : seulement avec un mot-clé et une clé d'API.
+  reviews: FactCheckReview[];
+  reviews_enabled: boolean;
+  reviews_error?: string;
+};
 
 export type SourcesResponse = { sources: Source[]; note: string };
 

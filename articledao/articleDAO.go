@@ -438,9 +438,11 @@ func SetArticleImage(link, image string) error {
 	return err
 }
 
-// GetVideos returns the latest items of the given sources (the YouTube
-// channels), most recent first.
-func GetVideos(sourceNames []string, since time.Time, limit int) ([]models.Article, error) {
+// GetSourceArticles returns the latest articles of the given sources
+// (the YouTube channels, the fact-checkers...) published since since,
+// most recent first. A non-empty keyword keeps the articles with a
+// keyword containing it, as GetArticlesByKeyword does.
+func GetSourceArticles(sourceNames []string, keyword string, since time.Time, limit int) ([]models.Article, error) {
 	conn, err := db.Connect()
 	if err != nil {
 		return nil, err
@@ -448,9 +450,15 @@ func GetVideos(sourceNames []string, since time.Time, limit int) ([]models.Artic
 
 	rows, err := conn.QueryContext(context.Background(), selectArticlesBase+`
 		WHERE s.name = ANY($1) AND a.published_at >= $2
+		  AND ($3 = '' OR a.id IN (
+			SELECT ak2.article_id
+			FROM article_keywords ak2
+			JOIN keywords k2 ON k2.id = ak2.keyword_id
+			WHERE k2.name ILIKE '%' || $3 || '%'
+		  ))
 		ORDER BY a.published_at DESC
-		LIMIT $3
-	`, pq.Array(sourceNames), since, limit)
+		LIMIT $4
+	`, pq.Array(sourceNames), since, likeEscaper.Replace(strings.TrimSpace(keyword)), limit)
 	if err != nil {
 		return nil, err
 	}

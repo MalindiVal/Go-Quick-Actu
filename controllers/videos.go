@@ -18,7 +18,7 @@ func GetVideos(c *gin.Context) {
 	hours := clampInt(c.Query("hours"), 48, 1, 168)
 	limit := clampInt(c.Query("limit"), 24, 1, 60)
 
-	videos, err := articledao.GetVideos(sources.VideoSources(), time.Now().Add(-time.Duration(hours)*time.Hour), limit)
+	videos, err := articledao.GetSourceArticles(sources.VideoSources(), "", time.Now().Add(-time.Duration(hours)*time.Hour), limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

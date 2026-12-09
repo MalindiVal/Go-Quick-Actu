@@ -14,6 +14,7 @@ func SetupRouter() *gin.Engine {
 	r.GET("/trending", controllers.GetTrending)
 	r.GET("/trending/social", controllers.GetSocialTrending)
 	r.GET("/videos", controllers.GetVideos)
+	r.GET("/factchecks", controllers.GetFactChecks)
 	r.GET("/synthesis", controllers.GetSynthesis)
 	r.GET("/synthesis/topic", controllers.GetTopicSynthesis)
 	r.GET("/digest", controllers.GetDigest)
