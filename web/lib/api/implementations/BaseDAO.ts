@@ -2,8 +2,11 @@ import { ApiError } from "../ApiError";
 import type { ApiResponse, IAPIClient, RequestOptions } from "../interfaces/IAPIClient";
 import type { ApiResult } from "../types";
 
-// Base des DAO : transforme les erreurs du client en ApiResult, pour que
-// les pages affichent l'erreur au lieu de planter.
+// 
+/**
+ * Base des DAO : transforme les erreurs du client en ApiResult, pour que
+ * les pages affichent l'erreur au lieu de planter.
+ */
 export abstract class BaseDAO {
   constructor(protected readonly client: IAPIClient) {}
 
