@@ -37,6 +37,10 @@ const (
 	// KindParty is a political party's own statements: first-hand position
 	// of the party, partisan by nature.
 	KindParty Kind = "party"
+	// KindNGO is an association or NGO (human rights, environment,
+	// humanitarian aid...): first-hand field knowledge and reports, but it
+	// defends a cause.
+	KindNGO Kind = "ngo"
 )
 
 // Source describes one RSS/Atom feed used for aggregation, its kind, and
@@ -187,9 +191,9 @@ func check(s Source, names, urls map[string]bool) error {
 		return fmt.Errorf("site invalide : %q", s.Site)
 	}
 	switch s.Kind {
-	case KindMedia, KindOfficial, KindSocial, KindParty:
+	case KindMedia, KindOfficial, KindSocial, KindParty, KindNGO:
 	default:
-		return fmt.Errorf("type %q inconnu (media, official, social ou party)", s.Kind)
+		return fmt.Errorf("type %q inconnu (media, official, social, party ou ngo)", s.Kind)
 	}
 	if s.Kind != KindMedia && (s.Specialty != "" || s.Investigative || s.Video || s.FactCheck) {
 		return fmt.Errorf("specialty, investigative, video et factcheck sont réservés au type media")

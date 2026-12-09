@@ -20,6 +20,7 @@ const KIND_COLOR: Record<SourceKind, string> = {
   official: "var(--official)",
   social: "var(--social)",
   party: "var(--party)",
+  ngo: "var(--ngo)",
 };
 
 const short = (name: string) =>

@@ -10,6 +10,7 @@ func SetupRouter() *gin.Engine {
 	r := gin.Default()
 	r.GET("/articles", controllers.GetArticles)
 	r.GET("/sources", controllers.GetSources)
+	r.GET("/sources/logo", controllers.GetSourceLogo)
 	r.GET("/topics", controllers.GetTopics)
 	r.GET("/trending", controllers.GetTrending)
 	r.GET("/trending/social", controllers.GetSocialTrending)

@@ -40,7 +40,7 @@ type DigestArticle struct {
 //   - coverage: how many distinct sources report it, relative to the most
 //     covered story of the digest (35%);
 //   - diversity: how many kinds of source (media, official, party,
-//     social) report it (15%).
+//     social, ngo) report it (15%).
 //
 // Only the first comes from the model; the other two are counted from the
 // articles, so a small model's misjudgment cannot rank a story alone.
@@ -64,8 +64,8 @@ var importanceLabels = map[int]string{
 }
 
 // sourceKindsCount is the number of kinds of source (media, official,
-// party, social), the maximum diversity a story can have.
-const sourceKindsCount = 4
+// party, social, ngo), the maximum diversity a story can have.
+const sourceKindsCount = 5
 
 // DigestStory is one news event of a Digest, possibly covered by several
 // sources.
@@ -122,7 +122,8 @@ source :
 - official : annonce officielle d'une institution, qui présente les faits
   selon son point de vue ;
 - social : publication sur un réseau social, non vérifiée ;
-- party : déclaration d'un parti politique, partisane par nature.
+- party : déclaration d'un parti politique, partisane par nature ;
+- ngo : publication d'une association ou d'une ONG, qui défend une cause.
 
 Ta tâche :
 1. Regroupe les contenus qui traitent du même événement.
@@ -141,8 +142,9 @@ Ta tâche :
 Règles :
 - N'utilise QUE les informations présentes dans les contenus : n'ajoute
   aucun fait, nom, chiffre ou événement qui n'y figure pas.
-- Une affirmation qui ne vient que d'une source "social" ou "party" doit
-  être attribuée (« selon tel parti... »), jamais présentée comme un fait.
+- Une affirmation qui ne vient que d'une source "social", "party" ou
+  "ngo" doit être attribuée (« selon tel parti... », « selon telle
+  association... »), jamais présentée comme un fait.
 - Les expressions imagées ou ironiques ont un sens figuré : ne les prends
   pas au pied de la lettre et n'inverse pas leur sens.
 

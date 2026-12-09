@@ -17,6 +17,7 @@
   --official: #5c6670;
   --social: #c26a1a;
   --party: #7a3e9d;
+  --ngo: #1f7a5a;
   --live: #c0392b;
 
   --serif: var(--font-serif), Georgia, serif;
@@ -77,6 +78,7 @@ button { font: inherit; cursor: pointer; }
 .tag--official { color: #4a535c; background: #e9ecee; }
 .tag--social { color: #8a4b10; background: #fbf0e2; }
 .tag--party { color: #6a3389; background: #f1e8f6; }
+.tag--ngo { color: #17614a; background: #e3f2ec; }
 .badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 4px; white-space: nowrap; }
 .badge--solid { background: var(--ink); color: #fff; }
 .badge--outline { border: 1px solid var(--ink); }
@@ -108,6 +110,7 @@ button { font: inherit; cursor: pointer; }
 .k-official { background: var(--official); }
 .k-social { background: var(--social); }
 .k-party { background: var(--party); }
+.k-ngo { background: var(--ngo); }
 .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 13px; }
 .legend > div { display: flex; align-items: center; gap: 8px; }
 .legend i { width: 10px; height: 10px; border-radius: 2px; }

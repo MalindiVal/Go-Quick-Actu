@@ -271,7 +271,10 @@ orientation politique indicative. Les types de source sont :
 - social : publication d'utilisateurs sur un réseau social. Elle reflète
   des réactions et des opinions, et ses affirmations ne sont pas vérifiées ;
 - party : déclaration d'un parti politique. Elle donne la position du parti
-  de première main, mais elle est partisane par nature.
+  de première main, mais elle est partisane par nature ;
+- ngo : publication d'une association ou d'une ONG (droits humains,
+  environnement, aide humanitaire...). Elle apporte des constats de terrain
+  et des rapports, mais elle défend une cause.
 
 Ta tâche :
 1. Rédige une synthèse neutre et factuelle des événements communs à ces
@@ -281,8 +284,8 @@ Ta tâche :
    sous silence, vocabulaire employé. Appuie-toi sur le contenu réel des
    articles, ne te contente pas de répéter l'orientation politique indiquée.
 3. Ne présente jamais comme un fait établi une affirmation qui ne vient que
-   d'une source de type "social" ou "party" : attribue-la explicitement
-   (« selon tel parti... »).
+   d'une source de type "social", "party" ou "ngo" : attribue-la explicitement
+   (« selon tel parti... », « selon telle association... »).
 4. N'utilise QUE les informations présentes dans les contenus ci-dessous :
    n'ajoute aucun fait, nom, chiffre ou événement qui n'y figure pas. Si
    les contenus sont courts, fais une synthèse courte.

@@ -1,12 +1,13 @@
 import type { SourceKind } from "./api";
 
-export const KINDS: SourceKind[] = ["media", "official", "social", "party"];
+export const KINDS: SourceKind[] = ["media", "official", "ngo", "social", "party"];
 
 export const KIND_LABEL: Record<SourceKind, { one: string; many: string; tag: string }> = {
   media: { one: "média", many: "médias", tag: "Média" },
   official: { one: "officiel", many: "officiels", tag: "Officiel" },
   social: { one: "réseau social", many: "réseaux sociaux", tag: "Réseau social" },
   party: { one: "parti", many: "partis", tag: "Parti" },
+  ngo: { one: "association", many: "associations et ONG", tag: "Association" },
 };
 
 // Rappel affiché sur chaque contenu qui n'est pas un article de presse.
@@ -14,10 +15,11 @@ export const KIND_WARNING: Partial<Record<SourceKind, string>> = {
   official: "Point de vue de l'institution.",
   social: "Publications non vérifiées.",
   party: "Déclaration partisane, attribuée au parti.",
+  ngo: "Point de vue d'une association, qui défend une cause.",
 };
 
 export function countKinds(sources: { type?: SourceKind }[]): Record<SourceKind, number> {
-  const c: Record<SourceKind, number> = { media: 0, official: 0, social: 0, party: 0 };
+  const c: Record<SourceKind, number> = { media: 0, official: 0, social: 0, party: 0, ngo: 0 };
   for (const s of sources) if (s.type) c[s.type]++;
   return c;
 }

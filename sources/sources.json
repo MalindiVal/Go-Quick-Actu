@@ -578,6 +578,96 @@
       "type": "party",
       "url": "https://www.debout-la-france.fr/feed",
       "political_leaning": "Droite souverainiste"
+    },
+    {
+      "name": "Human Rights Watch",
+      "type": "ngo",
+      "url": "https://www.hrw.org/fr/rss/news",
+      "political_leaning": "ONG - défense des droits humains (édition française)"
+    },
+    {
+      "name": "Ligue des droits de l'Homme",
+      "type": "ngo",
+      "url": "https://www.ldh-france.org/feed/",
+      "political_leaning": "Association - défense des libertés et des droits fondamentaux"
+    },
+    {
+      "name": "La Cimade",
+      "type": "ngo",
+      "url": "https://www.lacimade.org/feed/",
+      "political_leaning": "Association - soutien aux personnes migrantes et réfugiées"
+    },
+    {
+      "name": "Médecins sans frontières",
+      "type": "ngo",
+      "url": "https://www.msf.fr/rss.xml",
+      "political_leaning": "ONG - aide médicale humanitaire"
+    },
+    {
+      "name": "Unicef France",
+      "type": "ngo",
+      "url": "https://www.unicef.fr/feed/",
+      "political_leaning": "ONG - droits de l'enfant (agence de l'ONU)"
+    },
+    {
+      "name": "Les Restos du Cœur",
+      "type": "ngo",
+      "url": "https://www.restosducoeur.org/feed/",
+      "political_leaning": "Association - aide alimentaire et lutte contre la pauvreté"
+    },
+    {
+      "name": "Oxfam France",
+      "type": "ngo",
+      "url": "https://www.oxfamfrance.org/feed/",
+      "political_leaning": "ONG - lutte contre les inégalités et la pauvreté"
+    },
+    {
+      "name": "Greenpeace France",
+      "type": "ngo",
+      "url": "https://www.greenpeace.fr/post_news/feed/",
+      "political_leaning": "ONG - protection de l'environnement"
+    },
+    {
+      "name": "Les Amis de la Terre",
+      "type": "ngo",
+      "url": "https://www.amisdelaterre.org/feed/",
+      "political_leaning": "Association - écologie et justice sociale"
+    },
+    {
+      "name": "Réseau Action Climat",
+      "type": "ngo",
+      "url": "https://reseauactionclimat.org/feed/",
+      "political_leaning": "Association - fédération d'associations pour le climat"
+    },
+    {
+      "name": "Notre Affaire à Tous",
+      "type": "ngo",
+      "url": "https://notreaffaireatous.org/feed/",
+      "political_leaning": "Association - justice climatique et actions en justice"
+    },
+    {
+      "name": "Bloom",
+      "type": "ngo",
+      "url": "https://bloomassociation.org/feed/",
+      "political_leaning": "Association - protection des océans et de la pêche artisanale"
+    },
+    {
+      "name": "L214",
+      "type": "ngo",
+      "url": "https://www.l214.com/feed/",
+      "political_leaning": "Association - protection animale"
+    },
+    {
+      "name": "Anticor",
+      "type": "ngo",
+      "url": "https://www.anticor.org/feed/",
+      "political_leaning": "Association - lutte contre la corruption"
+    },
+    {
+      "name": "La Quadrature du Net",
+      "type": "ngo",
+      "url": "https://www.laquadrature.net/feed/",
+      "political_leaning": "Association - libertés numériques et vie privée"
     }
   ]
 }
