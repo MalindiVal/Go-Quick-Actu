@@ -161,6 +161,16 @@ func initSchema(conn *sql.DB) error {
 		// Taxonomy version an article was analyzed under (see
 		// topics.Version); 0 means "before versioning".
 		`ALTER TABLE articles ADD COLUMN IF NOT EXISTS taxonomy_version INTEGER NOT NULL DEFAULT 0`,
+		// Countries an article is about (ISO 3166-1 codes, see package
+		// countries); position 0 is the main one. Articles analyzed before
+		// countries were have none.
+		`CREATE TABLE IF NOT EXISTS article_countries (
+			article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+			country CHAR(2) NOT NULL,
+			position SMALLINT NOT NULL DEFAULT 0,
+			PRIMARY KEY (article_id, country)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_article_countries_country ON article_countries (country)`,
 	}
 
 	for _, stmt := range statements {

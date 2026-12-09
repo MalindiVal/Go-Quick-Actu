@@ -138,11 +138,6 @@ const (
 //
 // GET /synthesis/topic?topic=Politique&hours=24&min_level=1
 func GetTopicSynthesis(c *gin.Context) {
-	level, ok := minLevel(c)
-	if !ok {
-		return
-	}
-
 	topic, ok := topics.Find(c.Query("topic"))
 	if !ok {
 		c.JSON(http.StatusBadRequest, gin.H{
@@ -151,20 +146,25 @@ func GetTopicSynthesis(c *gin.Context) {
 		})
 		return
 	}
+	periodSynthesis(c, topic, "", "le sujet « "+topic+" »", gin.H{"topic": topic})
+}
 
-	hours := defaultTopicHours
-	if raw := c.Query("hours"); raw != "" {
-		parsed, err := strconv.Atoi(raw)
-		if err != nil || parsed <= 0 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "le paramètre 'hours' doit être un entier positif"})
-			return
-		}
-		hours = min(parsed, maxTopicHours)
+// periodSynthesis answers a synthesis of the last hours (query parameter
+// "hours") of the articles of one topic and/or one country: subject names
+// them for the model, and fields are added to the answer.
+func periodSynthesis(c *gin.Context, topic, country, subject string, fields gin.H) {
+	level, ok := minLevel(c)
+	if !ok {
+		return
+	}
+	hours, ok := periodHours(c)
+	if !ok {
+		return
 	}
 
 	to := time.Now().In(digest.Paris)
 	from := to.Add(-time.Duration(hours) * time.Hour)
-	articles, err := articledao.GetArticlesBetween(from, to, topic, topicMaxArticles)
+	articles, err := articledao.GetArticlesBetween(from, to, topic, country, topicMaxArticles)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -175,18 +175,36 @@ func GetTopicSynthesis(c *gin.Context) {
 	}
 
 	d, err := ia.Summarize(articles, topicMaxStories,
-		"le sujet « "+topic+" » sur les dernières "+strconv.Itoa(hours)+" heures")
+		subject+" sur les dernières "+strconv.Itoa(hours)+" heures")
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"topic":          topic,
+	response := gin.H{
 		"period_start":   from,
 		"period_end":     to,
 		"articles_count": len(articles),
 		"overview":       d.Overview,
 		"stories":        filterStories(d.Stories, level),
-	})
+	}
+	for k, v := range fields {
+		response[k] = v
+	}
+	c.JSON(http.StatusOK, response)
+}
+
+// periodHours reads the "hours" query parameter: defaultTopicHours when
+// absent, at most maxTopicHours. It answers 400 itself when invalid.
+func periodHours(c *gin.Context) (int, bool) {
+	raw := c.Query("hours")
+	if raw == "" {
+		return defaultTopicHours, true
+	}
+	parsed, err := strconv.Atoi(raw)
+	if err != nil || parsed <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "le paramètre 'hours' doit être un entier positif"})
+		return 0, false
+	}
+	return min(parsed, maxTopicHours), true
 }

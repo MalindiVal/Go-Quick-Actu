@@ -26,6 +26,8 @@ export type Article = {
   keywords: string[];
   political_leaning?: string;
   topics: string[];
+  // Codes ISO des pays dont parle le contenu, le principal en premier.
+  countries?: string[];
   image?: string;
   work?: Work;
 };
@@ -82,6 +84,52 @@ export type TopicSynthesis = {
   stories: DigestStory[];
 };
 
+export type Country = { code: string; name: string };
+
+export type CountrySynthesis = Omit<TopicSynthesis, "topic"> & { country: Country };
+
+export type CountriesResponse = {
+  period_start: string;
+  period_end: string;
+  countries: (Country & { articles: number })[];
+};
+
+export type Chamber = "assemblee" | "senat";
+
+export type GroupPosition = "pour" | "contre" | "abstention" | "partagé";
+
+export type GroupVote = {
+  name: string;
+  short?: string;
+  members: number;
+  pour: number;
+  contre: number;
+  abstention: number;
+  non_votants: number;
+  position: GroupPosition;
+};
+
+// Vote d'une chambre sur l'ensemble d'un texte.
+export type ParliamentVote = {
+  chamber: Chamber;
+  number: number;
+  date: string;
+  stage?: string;
+  adopted: boolean;
+  votants: number;
+  pour: number;
+  contre: number;
+  abstention: number;
+  non_votants: number;
+  groups: GroupVote[];
+  url: string;
+};
+
+// Un texte de loi et les votes des deux chambres, du plus ancien au plus récent.
+export type Law = { title: string; last_date: string; votes: ParliamentVote[] };
+
+export type VotesResponse = { laws: Law[]; total: number; updated_at: string; note: string };
+
 export type SourceViewpoint = {
   source: string;
   political_leaning?: string;
@@ -94,6 +142,8 @@ export type SynthesisResponse = {
   articles_used: Article[];
   synthesis: { summary: string; perspectives: SourceViewpoint[] };
   warning?: string;
+  // Lois votées au Parlement dont le titre correspond au mot-clé.
+  votes?: Law[];
 };
 
 export type Source = {

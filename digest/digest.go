@@ -156,7 +156,7 @@ func GetLive() (Edition, error) {
 }
 
 func build(edition string, from, to time.Time, label string) (Edition, error) {
-	articles, err := articledao.GetArticlesBetween(from, to, "", maxArticles)
+	articles, err := articledao.GetArticlesBetween(from, to, "", "", maxArticles)
 	if err != nil {
 		return Edition{}, err
 	}

@@ -6,11 +6,13 @@ import { API_URL } from "@/lib/api";
   */
 const ROUTES: Record<string, number> = {
   articles: 60,
+  countries: 300,
   digest: 60,
   factchecks: 300,
   sources: 3600,
   synthesis: 900,
   "synthesis/topic": 900,
+  "synthesis/country": 900,
   topics: 3600,
   trending: 300,
   "trending/social": 600,
@@ -18,6 +20,7 @@ const ROUTES: Record<string, number> = {
   // garde les logos en mémoire et autorise le navigateur à les garder.
   "sources/logo": 0,
   videos: 300,
+  votes: 3600,
 };
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {

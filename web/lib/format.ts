@@ -74,6 +74,25 @@ export function synthesisHref(keyword: string) {
   return "/synthese?keyword=" + encodeURIComponent(keyword);
 }
 
+export function countryHref(code: string) {
+  return "/pays/" + code.toLowerCase();
+}
+
+// Drapeau d'un pays (code ISO à deux lettres) en émoji. Certains systèmes,
+// comme Windows, l'affichent sous forme de deux lettres.
+export function flag(code: string): string {
+  return [...code.toUpperCase()].map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65)).join("");
+}
+
+// « 24 novembre 2026 », pour une date AAAA-MM-JJ.
+export function formatDate(day: string): string {
+  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(day + "T00:00:00Z"));
+}
+
+export function votesHref(query = "") {
+  return query ? "/votes?q=" + encodeURIComponent(query) : "/votes";
+}
+
 export function topicHref(topic: string) {
   return "/types/" + encodeURIComponent(topic);
 }

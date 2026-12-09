@@ -10,6 +10,8 @@ const LINKS = [
   { href: "/verifications", label: "Vérifications", match: (p: string) => p.startsWith("/verifications") },
   { href: "/synthese", label: "Synthèses", match: (p: string) => p.startsWith("/synthese") },
   { href: "/types", label: "Types", match: (p: string) => p.startsWith("/types") },
+  { href: "/pays", label: "Pays", match: (p: string) => p.startsWith("/pays") },
+  { href: "/votes", label: "Votes", match: (p: string) => p.startsWith("/votes") },
   { href: "/sources", label: "Sources", match: (p: string) => p.startsWith("/sources") },
 ];
 

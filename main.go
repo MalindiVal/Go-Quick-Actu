@@ -7,6 +7,7 @@ import (
 
 	"goquickactu/db"
 	"goquickactu/logos"
+	"goquickactu/parlement"
 	"goquickactu/routes"
 	"goquickactu/sources"
 )
@@ -26,6 +27,10 @@ func main() {
 		sites = append(sites, s.Site)
 	}
 	logos.Warm(sites)
+
+	// Les votes de l'Assemblée et du Sénat sont lus en arrière-plan, puis
+	// toutes les 6 heures.
+	parlement.Start()
 
 	r := routes.SetupRouter()
 	if err := r.Run(":8080"); err != nil {

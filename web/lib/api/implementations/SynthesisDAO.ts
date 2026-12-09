@@ -1,5 +1,5 @@
 import type { ISynthesisDAO } from "../interfaces/ISynthesisDAO";
-import type { SynthesisResponse, TopicSynthesis } from "../types";
+import type { CountrySynthesis, SynthesisResponse, TopicSynthesis } from "../types";
 import { BaseDAO } from "./BaseDAO";
 
 // Une synthèse coûte un appel au modèle : on la garde 15 minutes.
@@ -14,5 +14,9 @@ export class SynthesisDAO extends BaseDAO implements ISynthesisDAO {
 
   byTopic(topic: string, hours: number) {
     return this.read<TopicSynthesis>(this.action + "/topic", { params: { topic, hours }, revalidate: REVALIDATE });
+  }
+
+  byCountry(country: string, hours: number) {
+    return this.read<CountrySynthesis>(this.action + "/country", { params: { country, hours }, revalidate: REVALIDATE });
   }
 }

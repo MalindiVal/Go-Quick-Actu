@@ -81,6 +81,19 @@ func SaveArticle(article models.Article, analyzed bool) error {
 		}
 	}
 
+	if _, err := tx.ExecContext(ctx, `DELETE FROM article_countries WHERE article_id = $1`, articleID); err != nil {
+		return err
+	}
+	for i, code := range article.Countries {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO article_countries (article_id, country, position)
+			VALUES ($1, $2, $3)
+			ON CONFLICT (article_id, country) DO NOTHING
+		`, articleID, code, i); err != nil {
+			return err
+		}
+	}
+
 	if _, err := tx.ExecContext(ctx, `DELETE FROM article_keywords WHERE article_id = $1`, articleID); err != nil {
 		return err
 	}
@@ -164,6 +177,11 @@ const selectArticlesBase = `
 			JOIN keywords k ON k.id = ak.keyword_id
 			WHERE ak.article_id = a.id
 		), '{}') AS keywords,
+		COALESCE((
+			SELECT array_agg(ac.country::text ORDER BY ac.position)
+			FROM article_countries ac
+			WHERE ac.article_id = a.id
+		), '{}') AS countries,
 		COALESCE(a.image_url, '') AS image,
 		(
 			SELECT json_build_object('kind', aw.kind, 'title', aw.title, 'year', aw.year,
@@ -244,6 +262,7 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 			&article.PublishedAt,
 			pq.Array(&article.Topics),
 			pq.Array(&article.Keywords),
+			pq.Array(&article.Countries),
 			&article.Image,
 			&work,
 		); err != nil {
@@ -263,12 +282,12 @@ func scanArticles(rows *sql.Rows) ([]models.Article, error) {
 
 // GetArticlesBetween returns up to limit articles published in [from, to),
 // optionally restricted to articles having one type (topic == "" means
-// every type).
+// every type) and about one country (an ISO 3166-1 code, "" for any).
 //
 // When there are more than limit, they are picked in turn from each
 // source, most recent first, so that prolific feeds do not crowd out the
 // others and a roundup still reflects every kind of source.
-func GetArticlesBetween(from, to time.Time, topic string, limit int) ([]models.Article, error) {
+func GetArticlesBetween(from, to time.Time, topic, country string, limit int) ([]models.Article, error) {
 	conn, err := db.Connect()
 	if err != nil {
 		return nil, err
@@ -282,9 +301,13 @@ func GetArticlesBetween(from, to time.Time, topic string, limit int) ([]models.A
 			JOIN topics t ON t.id = at.topic_id
 			WHERE at.article_id = a.id AND t.name = $3
 		  ))
+		  AND ($4 = '' OR EXISTS (
+			SELECT 1 FROM article_countries ac
+			WHERE ac.article_id = a.id AND ac.country = $4
+		  ))
 		ORDER BY a.published_at DESC
 		LIMIT 1000
-	`, from, to, topic)
+	`, from, to, topic, country)
 	if err != nil {
 		return nil, err
 	}
@@ -400,6 +423,44 @@ func CountArticlesByKeyword(from, to time.Time) (map[string]int, error) {
 			return nil, err
 		}
 		out[k] = n
+	}
+	return out, rows.Err()
+}
+
+// CountryCount is how many articles are about one country.
+type CountryCount struct {
+	Code     string
+	Articles int
+}
+
+// CountArticlesByCountry returns, for each country, the number of
+// articles about it published in [from, to), most covered first.
+func CountArticlesByCountry(from, to time.Time) ([]CountryCount, error) {
+	conn, err := db.Connect()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := conn.QueryContext(context.Background(), `
+		SELECT ac.country, count(*)
+		FROM article_countries ac
+		JOIN articles a ON a.id = ac.article_id
+		WHERE a.published_at >= $1 AND a.published_at < $2
+		GROUP BY ac.country
+		ORDER BY count(*) DESC, ac.country
+	`, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []CountryCount
+	for rows.Next() {
+		var c CountryCount
+		if err := rows.Scan(&c.Code, &c.Articles); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
 	}
 	return out, rows.Err()
 }

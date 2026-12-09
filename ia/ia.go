@@ -16,6 +16,7 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go"
 
+	"goquickactu/countries"
 	"goquickactu/models"
 	"goquickactu/topics"
 )
@@ -116,8 +117,19 @@ func askWithFallback(timeout time.Duration, prompt string, maxTokens int64, effo
 }
 
 type analysisResponse struct {
-	Keywords []string `json:"keywords"`
-	Topics   []string `json:"topics"`
+	Keywords  []string `json:"keywords"`
+	Topics    []string `json:"topics"`
+	Countries []string `json:"countries"`
+}
+
+// Analysis is what the model draws from one article.
+type Analysis struct {
+	Keywords []string
+	// Topics are news types of topics.Topics, main first.
+	Topics []string
+	// Countries are the ISO 3166-1 codes of the countries the article is
+	// about, main first; empty when it is about no country in particular.
+	Countries []string
 }
 
 // KeywordsPerArticle is how many keywords the model extracts from each
@@ -126,12 +138,13 @@ type analysisResponse struct {
 // of the same story be gathered.
 const KeywordsPerArticle = 10
 
-// AnalyzeContent extracts KeywordsPerArticle keywords from content and
+// AnalyzeContent extracts KeywordsPerArticle keywords from content,
 // classifies it into 1 to topics.MaxPerArticle of the known news types
-// (topics.Topics), main type first, in a single model call. Types outside
-// that fixed list are dropped rather than erroring: an article with no
-// type is a tolerated outcome.
-func AnalyzeContent(content string) (keywords []string, types []string, err error) {
+// (topics.Topics), main type first, and names the countries it is about
+// (at most countries.MaxPerArticle), in a single model call. Types and
+// countries the model makes up are dropped rather than erroring: an
+// article with no type or no country is a tolerated outcome.
+func AnalyzeContent(content string) (Analysis, error) {
 	n := strconv.Itoa(KeywordsPerArticle)
 	prompt := `
 Tu es un assistant qui analyse un article de presse.
@@ -144,6 +157,13 @@ Tu es un assistant qui analyse un article de presse.
    ci-dessous, le principal en premier. N'ajoute un 2e ou 3e type que s'il
    correspond vraiment à l'article (ex. une série adaptée d'un jeu vidéo :
    "Télévision", "Gaming").
+3. Indique les pays où se passent les faits ou que l'article concerne
+   directement, 0 à ` + strconv.Itoa(countries.MaxPerArticle) + `, le principal en premier, par leur nom
+   français usuel ("France", "États-Unis", "Royaume-Uni"...). Une
+   information sur la vie politique, la société ou une ville française
+   concerne la France. Laisse la liste vide si l'article ne concerne aucun
+   pays en particulier (sujet mondial, jeu vidéo, science...). Ne cite pas
+   un pays seulement parce qu'il est nommé en passant.
 
 Types (utilise exactement ces noms) :
 ` + topicGuide + `
@@ -151,7 +171,8 @@ Types (utilise exactement ces noms) :
 Réponds UNIQUEMENT en JSON valide au format :
 {
   "keywords": ["mot-clé 1", "mot-clé 2", "...", "mot-clé ` + n + `"],
-  "topics": ["type principal", "type secondaire éventuel"]
+  "topics": ["type principal", "type secondaire éventuel"],
+  "countries": ["pays principal", "autre pays éventuel"]
 }
 
 Article :
@@ -161,15 +182,19 @@ Article :
 	// 5 minutes: on CPU, a local model busy with a synthesis or a digest
 	// makes the analysis wait its turn.
 	if err := askWithFallback(5*time.Minute, prompt, 4096, anthropic.BetaOutputConfigEffortLow, &parsed); err != nil {
-		return nil, nil, err
+		return Analysis{}, err
 	}
 
-	types = topics.Normalize(parsed.Topics)
+	types := topics.Normalize(parsed.Topics)
 	if len(types) < len(parsed.Topics) {
 		log.Printf("model returned types %q, kept %q", parsed.Topics, types)
 	}
 
-	return normalizeKeywords(parsed.Keywords), types, nil
+	return Analysis{
+		Keywords:  normalizeKeywords(parsed.Keywords),
+		Topics:    types,
+		Countries: countries.Normalize(parsed.Countries),
+	}, nil
 }
 
 // normalizeKeywords trims the model's keywords and drops empty ones and
@@ -253,7 +278,10 @@ type synthesisResponse struct {
 // neutral factual summary plus an explicit, per-source breakdown of how
 // each outlet frames the story - the angle taken, what is emphasized or
 // left out - rather than just restating each source's known leaning.
-func SynthesizeArticles(articles []models.Article) (Synthesis, error) {
+//
+// votes are official results of votes in Parliament on bills matching the
+// story, one line each (possibly none): the model may cite them as facts.
+func SynthesizeArticles(articles []models.Article, votes []string) (Synthesis, error) {
 	if len(articles) == 0 {
 		return Synthesis{}, fmt.Errorf("ia: no articles to synthesize")
 	}
@@ -293,6 +321,11 @@ Ta tâche :
    (« manger son chapeau », « enterrer ses ambitions »...) ont un sens
    figuré, ne les prends pas au pied de la lettre et n'inverse pas leur
    sens (renoncer n'est pas annoncer).
+6. Si des votes au Parlement sont donnés après les articles et portent
+   bien sur le sujet, indique leur résultat dans la synthèse (texte
+   adopté ou rejeté, et par quels groupes) : ce sont des résultats
+   officiels, des faits établis. Ignore-les s'ils ne portent pas sur le
+   sujet.
 
 Réponds UNIQUEMENT en JSON valide au format :
 {
@@ -313,6 +346,12 @@ Articles :
 		}
 		fmt.Fprintf(&b, "%d. [%s - %s - %s] Titre : %s\n   Description : %s\n\n",
 			i+1, article.Source, sourceType, article.PoliticalLeaning, article.Title, article.Description)
+	}
+	if len(votes) > 0 {
+		b.WriteString("Votes au Parlement (résultats officiels) :\n")
+		for _, v := range votes {
+			fmt.Fprintf(&b, "- %s\n", v)
+		}
 	}
 
 	var parsed synthesisResponse

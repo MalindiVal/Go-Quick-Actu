@@ -321,3 +321,39 @@ a.rating:hover { border-color: var(--ink); color: var(--ink); }
 .source-logo--initial { display: inline-flex; align-items: center; justify-content: center; background: var(--sand); color: var(--muted); font-weight: 700; line-height: 1; box-shadow: none; }
 .source-name { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; max-width: 100%; }
 .source-names > .source-name { gap: 5px; }
+
+/* Votes au Parlement */
+.laws { display: flex; flex-direction: column; gap: 20px; }
+.law { padding: 20px 22px; display: flex; flex-direction: column; gap: 18px; }
+.law__title { font-family: var(--serif); font-size: 19px; line-height: 1.35; font-weight: 600; }
+.law__vote { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.law__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.law__link { margin-left: auto; }
+.badge--adopted { color: #1d6b48; background: #e3f2ec; }
+.badge--rejected { color: #a12a1e; background: #f8e5e2; }
+.groups { list-style: none; display: grid; gap: 6px; margin: 4px 0 0; padding: 0; }
+.group-row { display: grid; grid-template-columns: minmax(64px, 120px) 1fr 104px; align-items: center; gap: 10px; font-size: 13px; }
+.group-row__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-row__bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--vote-absent); }
+.group-row__pos { color: var(--subtle); }
+.pos--pour { color: #1d6b48; font-weight: 600; }
+.pos--contre { color: #a12a1e; font-weight: 600; }
+:root { --vote-for: #2e8b62; --vote-against: #c8473a; --vote-abstain: #b8ad98; --vote-absent: #ece6da; }
+.vote-for { background: var(--vote-for); }
+.vote-against { background: var(--vote-against); }
+.vote-abstain { background: var(--vote-abstain); }
+.vote-absent { background: var(--vote-absent); }
+.vote-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.vote-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.vote-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.votes-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.votes-search { margin: 0 0 12px; flex: none; max-width: 460px; }
+@media (max-width: 560px) {
+  .group-row { grid-template-columns: 64px 1fr 84px; }
+  .law__link { margin-left: 0; }
+}
+
+/* Pays */
+.country-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); }
+.country-card:hover { border-color: var(--line-strong); color: var(--ink); }
+.country-card__flag { font-size: 26px; line-height: 1; }

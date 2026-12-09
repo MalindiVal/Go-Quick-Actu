@@ -124,11 +124,12 @@ func runAggregation() {
 				article.Image = rss.PageImage(context.Background(), item.Link)
 			}
 
-			keywords, types, err := ia.AnalyzeContent(article.Title + "\n\n" + article.Description)
+			analysis, err := ia.AnalyzeContent(article.Title + "\n\n" + article.Description)
 			ok := err == nil
 			if ok {
-				article.Keywords = keywords
-				article.Topics = types
+				article.Keywords = analysis.Keywords
+				article.Topics = analysis.Topics
+				article.Countries = analysis.Countries
 			} else {
 				log.Printf("failed to analyze content for %s: %v", item.Link, err)
 				analysisErrors++

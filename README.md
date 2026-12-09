@@ -4,29 +4,16 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 
 ## Fonctionnalités
 
-- **Agrégation RSS/Atom** de 103 sources de cinq types (`type` dans l'API) :
-  - `media` : France Info, Le Figaro, Le Monde, Libération, 20 Minutes, L'Express, BFM TV, France 24, RFI, TF1 Info, Europe 1, CNews, L'Humanité, L'Obs, HuffPost, La Croix, Marianne, Le JDD, Valeurs actuelles, et la presse régionale (Ouest-France, La Dépêche du Midi, Nice-Matin, Le Progrès), chacun avec une orientation éditoriale indicative ;
-  - `media` aussi, la **presse d'investigation**, marquée `"investigative": true` : Mediapart, Le Canard enchaîné, Disclose, Blast, Off Investigation, StreetPress, Basta!, Les Jours, et localement Mediacités, Splann! (Bretagne), Marsactu (Marseille) et Le Poulpe (Normandie). L'Informé et Arrêt sur images n'y figurent pas : pas de flux RSS exploitable ;
-  - `media` aussi, la **presse spécialisée**, avec son type d'actualité dans `specialty` :
-    - Gaming : Jeuxvideo.com, Gamekult ;
-    - Économie : La Tribune, Challenges, Alternatives Économiques ;
-    - People : Public, Closer ;
-    - Sport : L'Équipe, RMC Sport ;
-    - Sciences & Tech : Numerama, 01net, Sciences et Avenir ;
-    - Santé : Le Quotidien du Médecin ;
-    - Environnement : Reporterre, Novethic ;
-    - International : Courrier international ;
-    - Faits divers : Actu17 ;
-    - Cinéma : AlloCiné, Écran Large ;
-    - Télévision : Télé-Loisirs ;
-    - Divertissement : Konbini.
-
-    Les Échos, Capital, Voici, Gala et Purepeople n'y figurent pas : leur flux RSS est introuvable ou refuse les lecteurs automatiques.
-  - `official` : communiqués de l'Assemblée nationale et du Sénat, Conseil constitutionnel, ministères de l'Économie et de la Transition écologique, INSEE ;
-  - `ngo` : associations et ONG, qui apportent constats de terrain et rapports mais défendent une cause : droits humains (Human Rights Watch, Ligue des droits de l'Homme, La Cimade), aide humanitaire et sociale (Médecins sans frontières, Unicef France, Les Restos du Cœur, Oxfam France), environnement (Greenpeace France, Les Amis de la Terre, Réseau Action Climat, Notre Affaire à Tous, Bloom), protection animale (L214), lutte contre la corruption (Anticor) et libertés numériques (La Quadrature du Net). Comme pour les partis, l'IA leur attribue leurs affirmations (« selon telle association… ») au lieu de les présenter comme des faits ;
-  - `social` : hashtags #actualite et #politique sur Mastodon (piaille.fr), communauté c/france sur Lemmy (jlai.lu) ;
-  - `party` : déclarations publiées sur le site officiel de Lutte ouvrière, La France insoumise, du Parti socialiste, des Écologistes, du MoDem, des Républicains et de Debout la France. Le RN, le PCF, Renaissance, Reconquête et Horizons n'y figurent pas : ils ne publient pas de flux RSS accessible.
-- **Analyse IA** de chaque contenu : extraction de 10 mots-clés (personnes, lieux, organisations, puis thèmes) et classement dans **1 à 3 types d'actualité**, le principal en premier (une série adaptée d'un jeu vidéo est à la fois « Télévision » et « Gaming »). Les 15 types :
+- **Agrégation RSS/Atom** de sources de cinq types (`type` dans l'API). La liste fait foi dans [`sources/sources.json`](sources/sources.json) : la page `/sources` du front et `GET /sources` la reprennent telle quelle, avec le nombre de sources, sans autre fichier à mettre à jour.
+  - `media` : médias généralistes nationaux et régionaux, chacun avec une orientation éditoriale indicative. Le Point, Le Parisien et Sud Ouest n'y figurent pas : leur flux refuse les lecteurs automatiques, n'a pas de dates ou ne répond pas. Certains médias sont marqués :
+    - `"investigative": true` pour la **presse d'investigation**, nationale et locale. L'Informé et Arrêt sur images n'y figurent pas : pas de flux RSS exploitable ;
+    - `specialty` pour la **presse spécialisée**, avec son type d'actualité (Gaming, Économie, Sport, Cinéma…). Les Échos, Capital, Voici, Gala et Purepeople n'y figurent pas : leur flux RSS est introuvable ou refuse les lecteurs automatiques ;
+    - `"video": true` pour les chaînes YouTube et `"factcheck": true` pour les rubriques de vérification (voir plus bas).
+  - `official` : communiqués d'institutions (Parlement, Conseil constitutionnel, ministères, INSEE) ;
+  - `ngo` : associations et ONG (droits humains, aide humanitaire et sociale, environnement, protection animale, lutte contre la corruption, libertés numériques), qui apportent constats de terrain et rapports mais défendent une cause. Comme pour les partis, l'IA leur attribue leurs affirmations (« selon telle association… ») au lieu de les présenter comme des faits ;
+  - `social` : hashtags Mastodon et communautés Lemmy, publications non vérifiées ;
+  - `party` : déclarations publiées sur le site officiel des partis. Le RN, le PCF, Renaissance, Reconquête et Horizons n'y figurent pas : ils ne publient pas de flux RSS accessible.
+- **Analyse IA** de chaque contenu : extraction de 10 mots-clés (personnes, lieux, organisations, puis thèmes), des **pays concernés** (0 à 3, le principal en premier) et classement dans **1 à 3 types d'actualité**, le principal en premier (une série adaptée d'un jeu vidéo est à la fois « Télévision » et « Gaming »). Les 15 types :
   - Politique, Économie, International, Société, Santé, Sciences & Tech, Environnement ;
   - Sport, Faits divers, Insolite ;
   - Divertissement, Gaming, Cinéma, Télévision, People.
@@ -35,14 +22,20 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
   - pour chaque source, l'angle choisi, ce qui est mis en avant ou passé sous silence, et le vocabulaire employé. Le modèle sait qu'une annonce officielle reflète le point de vue de l'institution, qu'une publication sur un réseau social n'est pas vérifiée, et qu'une déclaration de parti est partisane : il l'attribue au parti au lieu de la présenter comme un fait.
 - **Résumés de l'actualité** : éditions de **8h**, **12h** et **20h**, plus une édition **direct** (les 3 dernières heures). Chaque résumé regroupe les contenus par événement et garde les plus importants.
 - **Synthèse par type** : les principaux événements d'un type au choix (Politique, Gaming…) sur une période. Un article compte pour chacun de ses types.
+- **Classement par pays** : l'IA indique les pays où se passent les faits, ou que le contenu concerne directement (France, États-Unis, Royaume-Uni…), dans la même analyse que les mots-clés, sans appel supplémentaire. Ils sont gardés en codes ISO 3166-1 (`FR`, `US`, `GB`…) dans le champ `countries` des articles ; leurs noms en français viennent des données CLDR de `golang.org/x/text`, sans liste à tenir à jour. `GET /countries` donne les pays couverts sur la période et leur nombre de contenus, `GET /synthesis/country` les principaux événements d'un pays, comme la synthèse par type. Seuls les contenus analysés depuis l'ajout de cette fonction ont des pays : les plus anciens n'en ont pas.
+- **Votes au Parlement** : les votes de l'Assemblée nationale et du Sénat sur l'ensemble des projets et propositions de loi, avec la position de chaque groupe politique (pour, contre, abstention, nombre de votants). Les votes sur les amendements, les articles et les parties d'un budget sont écartés.
+  - Assemblée : [open data](https://data.assemblee-nationale.fr) des scrutins de la législature et des groupes, relu toutes les 6 heures seulement s'il a changé (`If-Modified-Since`).
+  - Sénat : il ne publie ses scrutins qu'en pages web. L'API lit la liste des scrutins de chaque session, puis une seule fois la page de chaque vote sur une loi, avec une seconde de pause entre deux pages (son `robots.txt` les autorise).
+  - Les votes des deux chambres sur une même loi sont rapprochés d'après son titre. Les votes de la session en cours et de la précédente sont gardés en mémoire.
+  - `GET /votes` les donne, avec une recherche par mots du titre. Quand une synthèse porte sur un sujet dont le titre d'une loi contient le mot-clé, ses votes sont ajoutés à la réponse (`votes`) et donnés à l'IA comme des résultats officiels, qu'elle peut citer dans le résumé.
 - **Sujets tendances** : les mots-clés repris par au moins deux sources différentes sur la période (6 h à 7 jours), classés selon le nombre de sources, la hausse par rapport aux 7 jours précédents et la variété des types de source. Les noms propres passent devant les thèmes vagues, les mots-clés éparpillés dans tous les types d'actualité sont pénalisés, et les variantes d'un même sujet (« Lecornu », « Sébastien Lecornu ») sont regroupées. Chaque sujet est marqué *nouveau*, *en hausse* ou *installé*. Le calcul n'appelle pas l'IA.
 - **Tendances hors presse** : les recherches qui montent sur Google en France (Google Trends) et, si une application Reddit est configurée, les publications les plus votées du jour sur r/france (ou d'autres communautés). Chaque tendance est rapprochée des articles des dernières 48 h : on voit si la presse en parle, et combien de sources, ou si le sujet circule sans être couvert. X (Twitter) et Facebook ne sont pas suivis : X réserve ses tendances à son API payante et Meta n'en publie aucune. Les tendances sont gardées 10 minutes en cache.
 - **Degré d'importance** : dans les résumés et les synthèses par sujet, chaque événement reçoit un score de 0 à 100 et un niveau de 1 à 5 (Mineure, Secondaire, Notable, Importante, Majeure), relatifs aux autres événements. Le score combine le jugement éditorial du modèle (50 %), le nombre de sources qui en parlent (35 %) et la diversité de leurs types (15 %). Les événements sont triés du plus au moins important.
 - **IA locale** : un modèle servi par [Ollama](https://ollama.com) (`qwen3.5:4b` par défaut). Aucune donnée ne sort de la machine, même si une clé API cloud est renseignée. Le repli vers Claude puis OpenAI ne s'active qu'avec `IA_FALLBACK=true`.
 - **Images** : chaque article garde l'image fournie par son flux (enclosure, `media:content`, `media:thumbnail` ou première image de la description). Pour la presse dont le flux n'en a pas, l'image de partage de la page (`og:image`) est lue une fois, à l'arrivée de l'article. Les articles plus anciens reçoivent leur image aux agrégations suivantes, au plus 300 pages lues par passage, sans nouvel appel à l'IA. Le champ `image` est renvoyé avec les articles, et chaque événement des résumés reçoit l'image d'un de ses articles, de la presse en priorité. Le front affiche les images depuis le site du média, avec son nom en crédit. Libération et La Tribune n'en fournissent pas.
 - **Logos des sources** : l'API lit le logo de chaque source sur son site (champ `site`) : l'icône déclarée pour les écrans d'accueil (`apple-touch-icon`), sinon la plus grande icône, sinon `/favicon.ico` ; pour une chaîne YouTube, son avatar. Les logos sont lus au démarrage, en arrière-plan (une trentaine de secondes), gardés une semaine en mémoire et servis par `GET /sources/logo`. Le front les affiche à côté du nom des sources, ou l'initiale de la source quand le site n'en fournit pas : Ouest-France, L'Équipe et le ministère de l'Économie refusent leurs pages et leurs icônes aux lecteurs automatiques.
-- **Vidéos YouTube** : 10 chaînes d'information (HugoDécrypte, Brut, Le Média, Thinkerview, Arte, Euronews et les chaînes vidéo du Monde, de franceinfo, France 24 et BFM TV) sont lues par leur flux Atom public, sans clé d'API. Leurs vidéos passent par la même analyse IA que les articles (types, mots-clés) et comptent dans les tendances et les synthèses. Le front les affiche sur `/videos` et dans une section « En vidéo » des synthèses, avec un lecteur `youtube-nocookie` chargé seulement au clic.
-- **Fact-checking** : 6 rubriques de vérification sont suivies (Les Décodeurs du Monde, CheckNews de Libération, Vrai ou faux de franceinfo, Fake Off de 20 Minutes, Les Surligneurs, Conspiracy Watch), marquées `factcheck` dans `sources.json`. Chaque synthèse affiche une section « Vérifications des faits » avec leurs articles des 30 derniers jours sur le sujet. Avec une clé `FACTCHECK_API_KEY`, elle montre aussi les affirmations vérifiées par les fact-checkeurs francophones recensés par [Google Fact Check Tools](https://toolbox.google.com/factcheck/explorer), avec leur verdict (« Faux », « Trompeur »…) coloré selon son sens. Seul le sujet recherché est envoyé à Google. La page `/verifications` liste les dernières vérifications.
+- **Vidéos YouTube** : les chaînes d'information marquées `video` dans `sources.json` (HugoDécrypte, Brut, Arte, chaînes vidéo des grands médias…) sont lues par leur flux Atom public, sans clé d'API. Leurs vidéos passent par la même analyse IA que les articles (types, mots-clés) et comptent dans les tendances et les synthèses. Le front les affiche sur `/videos` et dans une section « En vidéo » des synthèses, avec un lecteur `youtube-nocookie` chargé seulement au clic.
+- **Fact-checking** : les rubriques de vérification marquées `factcheck` dans `sources.json` sont suivies (Les Décodeurs du Monde, CheckNews de Libération, Les Surligneurs…). Chaque synthèse affiche une section « Vérifications des faits » avec leurs articles des 30 derniers jours sur le sujet. Avec une clé `FACTCHECK_API_KEY`, elle montre aussi les affirmations vérifiées par les fact-checkeurs francophones recensés par [Google Fact Check Tools](https://toolbox.google.com/factcheck/explorer), avec leur verdict (« Faux », « Trompeur »…) coloré selon son sens. Seul le sujet recherché est envoyé à Google. La page `/verifications` liste les dernières vérifications.
 - **Notes des films, séries et jeux** : pour les articles Cinéma, Télévision et Gaming, l'IA repère l'œuvre dont parle l'article (un seul film, une seule série ou un seul jeu, avec son titre original s'il est connu). Ses notes sont ensuite cherchées :
   - films et séries : **IMDb**, **Metacritic** et Rotten Tomatoes via [OMDb](https://www.omdbapi.com) (`OMDB_API_KEY`) ;
   - jeux : **OpenCritic** via son API officielle sur RapidAPI (`OPENCRITIC_API_KEY`) et **Metacritic** via [RAWG](https://rawg.io/apidocs) (`RAWG_API_KEY`).
@@ -76,13 +69,15 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 ├── digest/              # Éditions de 8h, 12h, 20h et direct
 ├── rss/                 # Lecture des flux et conversion en articles
 ├── trending/           # Calcul des sujets tendances à partir des mots-clés
+├── countries/          # Pays : codes ISO, noms en français, lecture des réponses de l'IA
+├── parlement/          # Votes de l'Assemblée nationale et du Sénat sur les lois
 ├── ratings/            # Notes IMDb, Metacritic, OpenCritic des œuvres (OMDb, OpenCritic, RAWG)
 ├── socialtrends/       # Tendances hors presse (Google Trends, Reddit) et rapprochement avec la presse
 ├── sources/             # Chargement et validation de la liste des sources
 │   └── sources.json     # Liste des sources agrégées (source de vérité)
 ├── topics/              # Liste des types d'actualité (source de vérité)
 ├── models/              # Modèle Article
-└── web/                 # Front Next.js (éditions, tendances, synthèses, types, sources)
+└── web/                 # Front Next.js (éditions, tendances, synthèses, types, pays, votes, sources)
 ```
 
 Au démarrage, l'application crée le schéma PostgreSQL si besoin et remplit les tables `sources` et `topics`.
@@ -117,6 +112,8 @@ Le dossier [`web/`](web) contient le site, en Next.js. La pile Docker Compose le
 | `/verifications?heures=…` | Derniers articles des rubriques de fact-checking sur 48 h, 7 jours ou 30 jours | `GET /factchecks` |
 | `/synthese?keyword=…` | Faits communs, angle de chaque source, frise gauche–droite, couverture par type de source, angle mort | `GET /synthesis` |
 | `/types`, `/types/<type>` | Principaux événements d'un type sur 24 h, 3 jours ou 7 jours | `GET /synthesis/topic` |
+| `/pays`, `/pays/<code>` | Pays dont parle l'actualité des 7 derniers jours, puis principaux événements d'un pays sur 24 h, 3 jours ou 7 jours | `GET /countries`, `GET /synthesis/country` |
+| `/votes?q=…` | Lois votées à l'Assemblée et au Sénat, avec la position de chaque groupe, recherche par titre. Les synthèses ont aussi une section « Au Parlement » quand une loi correspond au sujet | `GET /votes` |
 | `/sources` | Les sources, leur type et leur orientation indicative | `GET /sources` |
 | `/admin` | Bouton « Mettre à jour les articles ». La clé `ADMIN_API_KEY` est demandée une fois, puis gardée 8 h dans un cookie httpOnly | `POST /aggregate` |
 
@@ -249,6 +246,9 @@ Dans un conteneur, `localhost` désigne le conteneur lui-même. Pour joindre un 
 | `GET` | `/factchecks` | Vérifications des faits : articles des sources `factcheck` et, avec `keyword` et `FACTCHECK_API_KEY`, verdicts Google Fact Check (`keyword` : sujet, cherché sur 30 jours ; sinon `hours` 1–720, défaut 168 ; `limit` 1–60, défaut 20) |
 | `GET` | `/synthesis?keyword=…&limit=…` | Synthèse multi-sources pour un mot-clé |
 | `GET` | `/synthesis/topic?topic=…&hours=…&min_level=…` | Principaux événements d'un type |
+| `GET` | `/countries?hours=…` | Pays dont parlent les contenus de la période (`hours` 1–168, défaut 168), avec leur nombre de contenus |
+| `GET` | `/synthesis/country?country=…&hours=…&min_level=…` | Principaux événements d'un pays (`country` : code ISO, `FR`, `US`, `GB`…) |
+| `GET` | `/votes?q=…&limit=…` | Lois votées à l'Assemblée et au Sénat, avec le vote de chaque groupe (`limit` 1–200, défaut 30). 503 tant que le premier chargement, d'environ deux minutes, n'est pas fini |
 | `GET` | `/digest?edition=…&date=…&min_level=…` | Résumé de l'actualité : `8h`, `12h`, `20h` ou `direct` |
 | `POST` | `/digest?edition=…&date=…` | (Re)génère une édition (protégée par clé) |
 

@@ -2,10 +2,11 @@
 
 import { useFactChecksFor, useSources, useSynthesis } from "@/hooks";
 import type { SourceKind } from "@/lib/api/types";
-import { axisPosition, formatShort, KINDS } from "@/lib/format";
+import { axisPosition, formatShort, KINDS, votesHref } from "@/lib/format";
 import { isVideo } from "@/lib/video";
 import { ArticleImage } from "@/components/ArticleImage";
 import { FactCheckArticles, FactCheckReviews } from "@/components/FactChecks";
+import { LawVotes, VoteLegend } from "@/components/LawVotes";
 import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
 import { Ratings } from "@/components/Ratings";
 import { SynthesisSkeleton } from "@/components/ui/skeletons/SynthesisSkeleton";
@@ -112,6 +113,20 @@ export function SynthesisView({ keyword }: { keyword: string }) {
             <p className="lede">{synthesis.summary}</p>
           </section>
           <Perspectives items={items} />
+          {data.votes && data.votes.length > 0 && (
+            <Section
+              id="parlement"
+              title="Au Parlement"
+              lede="Les votes de l'Assemblée nationale et du Sénat sur les lois liées à ce sujet. L'IA en tient compte dans le résumé."
+              action={{ href: votesHref(keyword), label: "Tous les votes →" }}
+              gap={16}
+            >
+              <VoteLegend />
+              {data.votes.map((l) => (
+                <LawVotes key={l.title} law={l} />
+              ))}
+            </Section>
+          )}
           {checks.data && (checks.data.reviews.length > 0 || checks.data.articles.length > 0) && (
             <Section
               id="verifications"

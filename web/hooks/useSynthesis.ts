@@ -14,3 +14,8 @@ export function useSynthesis(keyword: string | undefined, options?: ApiOptions) 
 export function useTopicSynthesis(topic: string, hours: number, options?: ApiOptions) {
   return useApi(() => browserApi.syntheses.byTopic(topic, hours), [topic, hours], options);
 }
+
+// Principaux événements concernant un pays (code ISO) sur les dernières heures.
+export function useCountrySynthesis(country: string, hours: number, options?: ApiOptions) {
+  return useApi(() => browserApi.syntheses.byCountry(country, hours), [country, hours], options);
+}

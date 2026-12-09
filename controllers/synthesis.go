@@ -8,11 +8,15 @@ import (
 
 	"goquickactu/articledao"
 	"goquickactu/ia"
+	"goquickactu/parlement"
 )
 
 const (
 	defaultSynthesisLimit = 8
 	maxSynthesisLimit     = 20
+	// maxSynthesisLaws bounds the bills shown, and given to the model,
+	// with a synthesis.
+	maxSynthesisLaws = 3
 )
 
 // GetSynthesis builds a cross-source synthesis of the news story matching
@@ -51,7 +55,10 @@ func GetSynthesis(c *gin.Context) {
 		return
 	}
 
-	synthesis, err := ia.SynthesizeArticles(articles)
+	// Bills voted on in Parliament whose title matches the keyword.
+	laws := parlement.Search(keyword, maxSynthesisLaws)
+
+	synthesis, err := ia.SynthesizeArticles(articles, parlement.Facts(laws))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -67,6 +74,7 @@ func GetSynthesis(c *gin.Context) {
 		"sources_count": len(distinct),
 		"articles_used": articles,
 		"synthesis":     synthesis,
+		"votes":         laws,
 	}
 	if len(distinct) < 2 {
 		response["warning"] = "une seule source traite ce sujet : la synthèse ne permet pas de comparer les points de vue"
