@@ -5,7 +5,7 @@ import { useSources } from "@/hooks";
 import type { Source } from "@/lib/api/types";
 import { KINDS, KIND_LABEL, topicHref } from "@/lib/format";
 import { ListSkeleton } from "@/components/ui/skeletons/ListSkeleton";
-import { Empty, KindTag } from "@/components/ui";
+import { Empty, KindTag, SourceName } from "@/components/ui";
 import { Page, PageHeader, Section } from "@/components/layout";
 
 export function SourcesView() {
@@ -36,7 +36,9 @@ export function SourcesView() {
                 <tbody>
                   {g.list.map((s) => (
                     <tr key={s.name}>
-                      <td style={{ fontWeight: 600 }}>{s.name}</td>
+                      <td style={{ fontWeight: 600 }}>
+                        <SourceName name={s.name} size={20} />
+                      </td>
                       <td>
                         {g.specialized && s.specialty ? (
                           <Link href={topicHref(s.specialty)} className="tag tag--media" style={{ textDecoration: "none" }}>

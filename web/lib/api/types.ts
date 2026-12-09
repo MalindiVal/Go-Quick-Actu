@@ -1,6 +1,6 @@
 // Types des réponses de l'API Go.
 
-export type SourceKind = "media" | "official" | "social" | "party";
+export type SourceKind = "media" | "official" | "social" | "party" | "ngo";
 
 export type Rating = {
   source: "imdb" | "metacritic" | "opencritic" | "rotten_tomatoes" | string;
@@ -99,6 +99,8 @@ export type SynthesisResponse = {
 export type Source = {
   name: string;
   type: SourceKind;
+  // Page d'accueil de la source (ou sa chaîne YouTube).
+  site: string;
   political_leaning: string;
   // Type d'actualité couvert par un titre de presse spécialisée.
   specialty?: string;

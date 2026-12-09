@@ -129,11 +129,11 @@ button { font: inherit; cursor: pointer; }
 .story-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .story-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: auto; }
 .source-names { display: flex; flex-wrap: wrap; gap: 6px; }
-.source-names span { font-size: 12px; background: var(--sand); border-radius: 4px; padding: 4px 8px; }
+.source-names > .source-name { font-size: 12px; background: var(--sand); border-radius: 4px; padding: 4px 8px; }
 .story-articles { font-size: 13px; }
 .story-articles summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 500; color: var(--link); }
 .story-articles ul { margin: 0; padding: 0 0 4px; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.story-articles li span { color: var(--subtle); }
+.story-articles li > span { color: var(--subtle); }
 .briefs { background: var(--bg-raised); padding: 20px 24px; border-radius: 14px; }
 .brief { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .brief .eyebrow { width: 160px; color: var(--subtle); font-size: 11px; }
@@ -161,8 +161,8 @@ button { font: inherit; cursor: pointer; }
 .aside-card h2 { font-size: 15px; font-weight: 600; margin-bottom: 14px; font-family: var(--sans); }
 .article-list { display: flex; flex-direction: column; }
 .article-list a { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--line); padding: 10px 0; }
-.article-list a span:first-of-type { font-size: 12px; color: var(--subtle); }
-.article-list a span:last-of-type { font-family: var(--serif); font-size: 15px; line-height: 1.35; }
+.article-list a > span:first-of-type { font-size: 12px; color: var(--subtle); }
+.article-list a > span:last-of-type { font-family: var(--serif); font-size: 15px; line-height: 1.35; }
 
 /* ---------- États ---------- */
 .empty { padding: 48px 32px; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
@@ -312,3 +312,9 @@ a.rating:hover { border-color: var(--ink); color: var(--ink); }
 .factcheck-articles__title { font-family: var(--serif); font-size: 17px; line-height: 1.35; color: var(--ink); text-decoration: none; }
 .factcheck-articles__title:hover { text-decoration: underline; }
 .factcheck-articles__desc { font-size: 14px; line-height: 1.45; margin-top: 4px; }
+
+/* Logos des sources (components/ui/SourceLogo.tsx) */
+.source-logo { display: inline-block; flex: none; border-radius: 4px; object-fit: contain; background: #fff; box-shadow: 0 0 0 1px var(--line); vertical-align: middle; }
+.source-logo--initial { display: inline-flex; align-items: center; justify-content: center; background: var(--sand); color: var(--muted); font-weight: 700; line-height: 1; box-shadow: none; }
+.source-name { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; max-width: 100%; }
+.source-names > .source-name { gap: 5px; }

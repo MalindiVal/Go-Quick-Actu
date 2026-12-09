@@ -106,3 +106,23 @@ func TestFactCheckSources(t *testing.T) {
 		t.Error("factcheck accepté hors du type media")
 	}
 }
+
+func TestDefaultSite(t *testing.T) {
+	for feed, want := range map[string]string{
+		"https://www.lemonde.fr/rss/une.xml":                        "https://www.lemonde.fr/",
+		"https://www.youtube.com/feeds/videos.xml?channel_id=UCabc": "https://www.youtube.com/channel/UCabc",
+		"http://reporterre.net/spip.php?page=backend":               "http://reporterre.net/",
+	} {
+		if got := DefaultSite(feed); got != want {
+			t.Errorf("DefaultSite(%q) = %q, want %q", feed, got, want)
+		}
+	}
+}
+
+func TestEverySourceHasASite(t *testing.T) {
+	for _, s := range FeedSources {
+		if s.Site == "" {
+			t.Errorf("%s : pas de site", s.Name)
+		}
+	}
+}

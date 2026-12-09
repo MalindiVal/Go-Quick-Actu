@@ -51,7 +51,10 @@ const (
 type Source struct {
 	Name string `json:"name"`
 	// URL is the feed: read from the file, never sent by the API.
-	URL              string `json:"-"`
+	URL string `json:"-"`
+	// Site is the outlet's home page (or its YouTube channel page): where
+	// its logo is looked for, and where a reader can visit it.
+	Site             string `json:"site"`
 	Kind             Kind   `json:"type"`
 	PoliticalLeaning string `json:"political_leaning"`
 	// Specialty is the news type (one of topics.Topics) a specialized
@@ -97,6 +100,7 @@ type fileSource struct {
 	Name             string `json:"name"`
 	Type             Kind   `json:"type"`
 	URL              string `json:"url"`
+	Site             string `json:"site,omitempty"`
 	PoliticalLeaning string `json:"political_leaning"`
 	Specialty        string `json:"specialty,omitempty"`
 	Investigative    bool   `json:"investigative,omitempty"`
@@ -141,12 +145,16 @@ func Parse(data []byte) ([]Source, error) {
 		s := Source{
 			Name:             strings.TrimSpace(f.Name),
 			URL:              strings.TrimSpace(f.URL),
+			Site:             strings.TrimSpace(f.Site),
 			Kind:             f.Type,
 			PoliticalLeaning: strings.TrimSpace(f.PoliticalLeaning),
 			Specialty:        strings.TrimSpace(f.Specialty),
 			Investigative:    f.Investigative,
 			Video:            f.Video,
 			FactCheck:        f.FactCheck,
+		}
+		if s.Site == "" {
+			s.Site = DefaultSite(s.URL)
 		}
 		if err := check(s, names, urls); err != nil {
 			label := s.Name
@@ -175,6 +183,9 @@ func check(s Source, names, urls map[string]bool) error {
 	if u, err := url.Parse(s.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return fmt.Errorf("url invalide : %q", s.URL)
 	}
+	if u, err := url.Parse(s.Site); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return fmt.Errorf("site invalide : %q", s.Site)
+	}
 	switch s.Kind {
 	case KindMedia, KindOfficial, KindSocial, KindParty:
 	default:
@@ -187,4 +198,21 @@ func check(s Source, names, urls map[string]bool) error {
 		return fmt.Errorf("spécialité %q absente des types d'actualité", s.Specialty)
 	}
 	return nil
+}
+
+// DefaultSite derives a source's home page from its feed when the file
+// gives none: the channel page for a YouTube feed, else the feed's
+// scheme and host. A feed served from a separate host (feeds.example.fr,
+// api.example.fr) needs an explicit "site" in the file.
+func DefaultSite(feed string) string {
+	u, err := url.Parse(feed)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	if strings.TrimPrefix(u.Host, "www.") == "youtube.com" {
+		if id := u.Query().Get("channel_id"); id != "" {
+			return "https://www.youtube.com/channel/" + id
+		}
+	}
+	return u.Scheme + "://" + u.Host + "/"
 }

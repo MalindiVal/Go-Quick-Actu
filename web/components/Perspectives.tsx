@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SourceKind } from "@/lib/api";
 import { KINDS, KIND_LABEL, KIND_WARNING } from "@/lib/format";
-import { KindTag } from "./ui";
+import { KindTag, SourceLogo } from "./ui";
 
 export type PerspectiveItem = {
   source: string;
@@ -70,6 +70,7 @@ export function Perspectives({ items }: { items: PerspectiveItem[] }) {
             return (
               <article key={p.source} id={cardId(p.source)} className={cls} style={{ borderTopColor: color, ["--sel" as string]: color }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                  <SourceLogo name={p.source} size={28} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <h3>{p.source}</h3>
                     {p.leaning && <div className="subtle" style={{ fontSize: 12 }}>{p.leaning}</div>}

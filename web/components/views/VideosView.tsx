@@ -4,7 +4,7 @@ import { useVideos } from "@/hooks";
 import { formatShort } from "@/lib/format";
 import { GridSkeleton } from "@/components/ui/skeletons/GridSkeleton";
 import { VideoPlayer } from "@/components/VideoPlayer";
-import { ChipNav, Empty, KeywordChips } from "@/components/ui";
+import { ChipNav, Empty, KeywordChips, SourceName } from "@/components/ui";
 import { Grid, Page, PageHeader } from "@/components/layout";
 
 const PERIODS = [
@@ -49,7 +49,7 @@ export function VideosView({ heures, chaine }: { heures?: string; chaine?: strin
               <article key={v.link} className="video-card">
                 <VideoPlayer link={v.link} title={v.title} image={v.image} />
                 <div className="video-card__meta subtle">
-                  {v.source} · {formatShort(v.published_at)}
+                  <SourceName name={v.source} size={16} /> · {formatShort(v.published_at)}
                   {v.topics.length > 0 && <> · {v.topics.slice(0, 2).join(", ")}</>}
                 </div>
                 <h2 className="video-card__title">

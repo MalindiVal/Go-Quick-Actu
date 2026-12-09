@@ -61,6 +61,84 @@
       "political_leaning": "Centre - presse régionale, ligne modérée"
     },
     {
+      "name": "L'Humanité",
+      "type": "media",
+      "url": "https://www.humanite.fr/feed",
+      "political_leaning": "Gauche - quotidien historiquement lié au Parti communiste"
+    },
+    {
+      "name": "L'Obs",
+      "type": "media",
+      "url": "https://www.nouvelobs.com/a-la-une/rss.xml",
+      "political_leaning": "Centre gauche"
+    },
+    {
+      "name": "HuffPost",
+      "type": "media",
+      "url": "https://www.huffingtonpost.fr/rss/all_headline.xml",
+      "political_leaning": "Généraliste - ligne éditoriale souvent qualifiée de centre gauche"
+    },
+    {
+      "name": "La Croix",
+      "type": "media",
+      "url": "https://www.la-croix.com/feeds/rss/site.xml",
+      "political_leaning": "Centre - quotidien d'inspiration catholique"
+    },
+    {
+      "name": "Marianne",
+      "type": "media",
+      "url": "https://www.marianne.net/rss.xml",
+      "political_leaning": "Souverainiste - ligne républicaine, hors du clivage gauche-droite"
+    },
+    {
+      "name": "TF1 Info",
+      "type": "media",
+      "url": "https://www.tf1info.fr/feeds/rss-une.xml",
+      "political_leaning": "Généraliste - ligne éditoriale peu marquée"
+    },
+    {
+      "name": "Europe 1",
+      "type": "media",
+      "url": "https://www.europe1.fr/rss.xml",
+      "political_leaning": "Droite - groupe Bolloré"
+    },
+    {
+      "name": "CNews",
+      "type": "media",
+      "url": "https://www.cnews.fr/rss.xml",
+      "political_leaning": "Droite conservatrice - chaîne d'opinion du groupe Bolloré"
+    },
+    {
+      "name": "Le JDD",
+      "type": "media",
+      "url": "https://www.lejdd.fr/rss.xml",
+      "political_leaning": "Droite conservatrice - groupe Bolloré"
+    },
+    {
+      "name": "Valeurs actuelles",
+      "type": "media",
+      "url": "https://www.valeursactuelles.com/feed",
+      "political_leaning": "Droite conservatrice"
+    },
+    {
+      "name": "La Dépêche du Midi",
+      "type": "media",
+      "url": "https://www.ladepeche.fr/rss.xml",
+      "political_leaning": "Centre gauche - presse régionale (Occitanie)"
+    },
+    {
+      "name": "Nice-Matin",
+      "type": "media",
+      "url": "https://www.nicematin.com/rss",
+      "political_leaning": "Centre - presse régionale (Côte d'Azur)"
+    },
+    {
+      "name": "Le Progrès",
+      "type": "media",
+      "url": "https://www.leprogres.fr/rss",
+      "political_leaning": "Centre - presse régionale (Lyon)"
+    },
+    {
       "name": "Jeuxvideo.com",
       "type": "media",
       "url": "https://www.jeuxvideo.com/rss/rss.xml",
@@ -113,6 +191,7 @@
       "name": "L'Équipe",
       "type": "media",
       "url": "https://dwh.lequipe.fr/api/edito/rss?path=/",
+      "site": "https://www.lequipe.fr/",
       "political_leaning": "Presse sportive - ligne non politique",
       "specialty": "Sport"
     },
@@ -232,6 +311,7 @@
       "name": "Blast",
       "type": "media",
       "url": "https://api.blast-info.fr/rss.xml",
+      "site": "https://www.blast-info.fr/",
       "political_leaning": "Investigation - gauche radicale",
       "investigative": true
     },

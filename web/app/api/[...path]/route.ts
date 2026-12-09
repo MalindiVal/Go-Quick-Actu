@@ -14,6 +14,9 @@ const ROUTES: Record<string, number> = {
   topics: 3600,
   trending: 300,
   "trending/social": 600,
+  // Images : pas de cache Next (il garderait aussi les échecs). L'API
+  // garde les logos en mémoire et autorise le navigateur à les garder.
+  "sources/logo": 0,
   videos: 300,
 };
 
@@ -38,7 +41,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     status: upstream.status,
     headers: {
       "Content-Type": upstream.headers.get("Content-Type") ?? "application/json",
-      "Cache-Control": "no-store",
+      // Next garde déjà la réponse en cache : le navigateur redemande,
+      // sauf si l'API autorise un cache (logos).
+      "Cache-Control": upstream.headers.get("Cache-Control") ?? "no-store",
     },
   });
 }

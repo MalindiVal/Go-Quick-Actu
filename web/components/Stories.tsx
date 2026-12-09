@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { DigestStory } from "@/lib/api";
 import { countKinds, kindsText, synthesisHref } from "@/lib/format";
-import { CoverageBar } from "./ui";
+import { CoverageBar, SourceName } from "./ui";
 import { ArticleImage } from "./ArticleImage";
 import { Ratings } from "./Ratings";
 
@@ -72,7 +72,9 @@ function Articles({ story }: { story: DigestStory }) {
       <ul>
         {story.articles.map((a) => (
           <li key={a.link}>
-            <span>{a.source} · </span>
+            <span>
+              <SourceName name={a.source} size={14} /> ·{" "}
+            </span>
             <a href={a.link} target="_blank" rel="noreferrer">
               {a.title}
             </a>
@@ -112,7 +114,7 @@ function Hero({ story }: { story: DigestStory }) {
         <div className="subtle">{kindsText(counts)}</div>
         <div className="source-names">
           {story.sources.map((s) => (
-            <span key={s.name}>{s.name}</span>
+            <SourceName key={s.name} name={s.name} size={14} />
           ))}
         </div>
       </div>

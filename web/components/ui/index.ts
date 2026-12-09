@@ -7,3 +7,4 @@ export { KeywordChips } from "./KeywordChips";
 export { KindTag } from "./KindTag";
 export { Meter } from "./Meter";
 export { Skeleton } from "./Skeleton";
+export { SourceLogo, SourceName } from "./SourceLogo";

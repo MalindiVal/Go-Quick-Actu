@@ -10,7 +10,7 @@ import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
 import { Ratings } from "@/components/Ratings";
 import { SynthesisSkeleton } from "@/components/ui/skeletons/SynthesisSkeleton";
 import { VideoPlayer } from "@/components/VideoPlayer";
-import { CoverageBar, CoverageLegend, Empty, KeywordChips } from "@/components/ui";
+import { CoverageBar, CoverageLegend, Empty, KeywordChips, SourceName } from "@/components/ui";
 import { AsideCard, AsideColumn, Columns, MainColumn, Page, Section } from "@/components/layout";
 
 export function SynthesisView({ keyword }: { keyword: string }) {
@@ -130,7 +130,7 @@ export function SynthesisView({ keyword }: { keyword: string }) {
                   <figure key={v.link}>
                     <VideoPlayer link={v.link} title={v.title} image={v.image} />
                     <figcaption className="subtle">
-                      {v.source} · {v.title}
+                      <SourceName name={v.source} size={14} /> · {v.title}
                     </figcaption>
                   </figure>
                 ))}
@@ -167,7 +167,7 @@ export function SynthesisView({ keyword }: { keyword: string }) {
                 <a key={a.link} href={a.link} target="_blank" rel="noreferrer" className={a.image ? "has-thumb" : undefined}>
                   <ArticleImage src={a.image} className="article-thumb" />
                   <span className={isVideo(a.link) ? "is-video" : undefined}>
-                    {a.source} · {formatShort(a.published_at)}
+                    <SourceName name={a.source} size={14} /> · {formatShort(a.published_at)}
                   </span>
                   <span>{a.title}</span>
                 </a>

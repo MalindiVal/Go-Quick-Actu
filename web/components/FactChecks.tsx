@@ -1,6 +1,7 @@
 import type { Article, FactCheckReview, VerdictTone } from "@/lib/api";
 import { formatShort } from "@/lib/format";
 import { ArticleImage } from "./ArticleImage";
+import { SourceName } from "./ui";
 
 const TONE_LABEL: Record<VerdictTone, string> = {
   false: "Affirmation jugée fausse",
@@ -54,7 +55,7 @@ export function FactCheckArticles({ articles, withDescription }: { articles: Art
           <ArticleImage src={a.image} className="article-thumb" />
           <div>
             <p className="subtle factcheck-articles__meta">
-              {a.source} · {formatShort(a.published_at)}
+              <SourceName name={a.source} size={14} /> · {formatShort(a.published_at)}
             </p>
             <a href={a.link} target="_blank" rel="noreferrer" className="factcheck-articles__title">
               {a.title}
