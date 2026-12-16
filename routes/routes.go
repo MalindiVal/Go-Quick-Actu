@@ -15,7 +15,7 @@ func SetupRouter(
 	r := gin.Default()
 
 	r.GET("/articles", articleHandler.GetArticles)
-	r.POST("/aggregate", articleHandler.AggregateArticles)
+	r.POST("/aggregate", controllers.RequireAPIKey(), articleHandler.AggregateArticles)
 
 	r.GET("/sources", sourcesHandler.GetSources)
 	r.GET("/sources/logo", sourcesHandler.GetSourceLogo)
