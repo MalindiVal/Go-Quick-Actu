@@ -31,17 +31,45 @@ func TestYouTubeItem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	if len(feed.Items) != 1 {
+		t.Fatalf("nombre d'articles = %d, attendu 1", len(feed.Items))
+	}
+
 	a := MapToArticle(feed.Items[0], "Le Monde (vidéo)")
-	if a.Link != "https://www.youtube.com/watch?v=abcdefghijk" {
-		t.Errorf("link = %q", a.Link)
+
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{
+			name: "link",
+			got:  a.Link,
+			want: "https://www.youtube.com/watch?v=abcdefghijk",
+		},
+		{
+			name: "title",
+			got:  a.Title,
+			want: "Pourquoi le prix de l'électricité baisse",
+		},
+		{
+			name: "description",
+			got:  a.Description,
+			want: "Les tarifs réglementés baissent en février. Abonnez-vous : https://example.com",
+		},
+		{
+			name: "image",
+			got:  a.Image,
+			want: "https://i2.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
+		},
 	}
-	if a.Title != "Pourquoi le prix de l'électricité baisse" {
-		t.Errorf("title = %q", a.Title)
-	}
-	if a.Description != "Les tarifs réglementés baissent en février. Abonnez-vous : https://example.com" {
-		t.Errorf("description = %q", a.Description)
-	}
-	if a.Image != "https://i2.ytimg.com/vi/abcdefghijk/hqdefault.jpg" {
-		t.Errorf("image = %q", a.Image)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.got != tt.want {
+				t.Errorf("got %q, want %q", tt.got, tt.want)
+			}
+		})
 	}
 }
