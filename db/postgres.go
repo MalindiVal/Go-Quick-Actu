@@ -8,7 +8,7 @@ import (
 
 	"github.com/lib/pq"
 
-	"goquickactu/sources"
+	"goquickactu/internal/sources"
 	"goquickactu/topics"
 )
 

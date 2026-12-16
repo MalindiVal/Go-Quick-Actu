@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"goquickactu/articledao"
+	"goquickactu/internal/sources"
 	"goquickactu/models"
-	"goquickactu/sources"
 )
 
 // GetVideos lists the latest videos of the YouTube channels among the

@@ -3,9 +3,9 @@ package routes
 import (
 	"github.com/gin-gonic/gin"
 
-	"goquickactu/article"
 	"goquickactu/controllers"
-	"goquickactu/sources"
+	"goquickactu/internal/article"
+	"goquickactu/internal/sources"
 )
 
 func SetupRouter(

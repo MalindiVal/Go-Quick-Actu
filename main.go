@@ -5,12 +5,12 @@ import (
 
 	"github.com/joho/godotenv"
 
-	"goquickactu/article"
 	"goquickactu/db"
+	"goquickactu/internal/article"
+	"goquickactu/internal/sources"
 	"goquickactu/logos"
 	"goquickactu/parlement"
 	"goquickactu/routes"
-	"goquickactu/sources"
 )
 
 func main() {
