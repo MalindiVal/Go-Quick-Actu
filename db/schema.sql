@@ -166,8 +166,8 @@ CREATE TABLE IF NOT EXISTS ai_cache (
     generated_at TIMESTAMPTZ NOT NULL
 );
 
--- Définition et catégorie (Personnalité, Lieu, Affaire, Mouvement, Produit,
--- Événement) des mots-clés, par mot-clé en minuscules (voir
+-- Définition et catégorie (voir KeywordCategories dans ia/keywords.go) des
+-- mots-clés, par mot-clé en minuscules (voir
 -- internal/keywords). Vides si rien ne convient.
 CREATE TABLE IF NOT EXISTS keyword_definitions (
     key        TEXT PRIMARY KEY,

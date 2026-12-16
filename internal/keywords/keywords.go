@@ -286,16 +286,20 @@ func lookUpBatch(batch []ia.KeywordToClassify) (found []page, proper []bool, err
 	return found, proper, nil
 }
 
+// commonNouns are the categories whose keywords are not proper names.
+var commonNouns = map[string]bool{"Thème": true, "Fonction": true, "Loi": true}
+
 // merge builds the definition of a keyword from its page and its class.
 func merge(keyword string, p page, proper bool, class ia.KeywordClass) Definition {
 	d := Definition{Category: class.Category}
-	// An affair has a name of its own; the model also puts there common
-	// nouns such as "enquête" or "motion de censure".
-	if d.Category == "Affaire" && capitals(keyword) == 0 {
-		d.Category = ""
+	// Theme is the catch-all: for a category the model made up, and for
+	// the common nouns ("enquête") it takes for an affair, which has a
+	// name of its own.
+	if d.Category == "" || d.Category == "Affaire" && capitals(keyword) == 0 {
+		d.Category = "Thème"
 	}
 	// A page found by adding capitals is only right for a proper name.
-	if class.SameSense && (!proper || d.Category != "") {
+	if class.SameSense && (!proper || !commonNouns[d.Category]) {
 		d.Definition, d.URL = p.Definition, p.URL
 	}
 	return d

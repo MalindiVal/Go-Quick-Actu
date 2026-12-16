@@ -37,10 +37,11 @@ func TestMerge(t *testing.T) {
 	}{
 		"kept":                       {"Israël", false, ia.KeywordClass{Category: "Lieu", SameSense: true}, full("Lieu")},
 		"namesake":                   {"Orange", false, ia.KeywordClass{Category: "Produit"}, Definition{Category: "Produit"}},
-		"common noun is no affair":   {"enquête", false, ia.KeywordClass{Category: "Affaire", SameSense: true}, full("")},
+		"common noun is no affair":   {"enquête", false, ia.KeywordClass{Category: "Affaire", SameSense: true}, full("Thème")},
+		"unknown category":           {"football", false, ia.KeywordClass{SameSense: true}, full("Thème")},
 		"named affair":               {"affaire Dreyfus", false, ia.KeywordClass{Category: "Affaire", SameSense: true}, full("Affaire")},
 		"proper name, careless case": {"marine le pen", true, ia.KeywordClass{Category: "Personnalité", SameSense: true}, full("Personnalité")},
-		"common noun, capitals page": {"vie privée", true, ia.KeywordClass{SameSense: true}, Definition{}},
+		"common noun, capitals page": {"vie privée", true, ia.KeywordClass{Category: "Thème", SameSense: true}, Definition{Category: "Thème"}},
 	} {
 		if got := merge(tc.keyword, p, tc.proper, tc.class); got != tc.want {
 			t.Errorf("%s: got %+v, want %+v", name, got, tc.want)

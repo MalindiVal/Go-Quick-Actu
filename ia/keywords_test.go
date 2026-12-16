@@ -13,7 +13,11 @@ func TestNormalizeCategory(t *testing.T) {
 		" LIEU ":       "Lieu",
 		"Evenement":    "Événement",
 		"événement":    "Événement",
-		"Institution":  "",
+		"institution":  "Institution",
+		"oeuvre":       "Œuvre",
+		"ŒUVRE":        "Œuvre",
+		"equipe":       "Équipe",
+		"Autre":        "",
 		"":             "",
 	} {
 		if got := normalizeCategory(raw); got != want {

@@ -136,7 +136,21 @@ export type SourceViewpoint = {
   viewpoint: string;
 };
 
-export type KeywordCategory = "Personnalité" | "Lieu" | "Affaire" | "Mouvement" | "Produit" | "Événement";
+export type KeywordCategory =
+  | "Personnalité"
+  | "Lieu"
+  | "Institution"
+  | "Entreprise"
+  | "Média"
+  | "Équipe"
+  | "Mouvement"
+  | "Affaire"
+  | "Événement"
+  | "Loi"
+  | "Fonction"
+  | "Œuvre"
+  | "Produit"
+  | "Thème";
 
 // Ce qu'on sait d'un mot-clé : sa catégorie (choisie par l'IA), sa
 // définition et la page Wikipédia dont elle vient.
