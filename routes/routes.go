@@ -3,12 +3,16 @@ package routes
 import (
 	"github.com/gin-gonic/gin"
 
+	"goquickactu/article"
 	"goquickactu/controllers"
 )
 
-func SetupRouter() *gin.Engine {
+func SetupRouter(articleHandler *article.Handler) *gin.Engine {
 	r := gin.Default()
-	r.GET("/articles", controllers.GetArticles)
+
+	r.GET("/articles", articleHandler.GetArticles)
+	r.POST("/aggregate", articleHandler.AggregateArticles)
+
 	r.GET("/sources", controllers.GetSources)
 	r.GET("/sources/logo", controllers.GetSourceLogo)
 	r.GET("/topics", controllers.GetTopics)
@@ -23,6 +27,5 @@ func SetupRouter() *gin.Engine {
 	r.GET("/votes", controllers.GetVotes)
 	r.GET("/digest", controllers.GetDigest)
 	r.POST("/digest", controllers.RequireAPIKey(), controllers.GenerateDigest)
-	r.POST("/aggregate", controllers.RequireAPIKey(), controllers.AggregateArticles)
 	return r
 }
