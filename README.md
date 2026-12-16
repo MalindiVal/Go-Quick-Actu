@@ -4,7 +4,7 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 
 ## Fonctionnalités
 
-- **Agrégation RSS/Atom** de sources de cinq types (`type` dans l'API). La liste fait foi dans [`sources/sources.json`](sources/sources.json) : la page `/sources` du front et `GET /sources` la reprennent telle quelle, avec le nombre de sources, sans autre fichier à mettre à jour.
+- **Agrégation RSS/Atom** de sources de cinq types (`type` dans l'API). La liste fait foi dans [`internal/sources/sources.json`](internal/sources/sources.json) : la page `/sources` du front et `GET /sources` la reprennent telle quelle, avec le nombre de sources, sans autre fichier à mettre à jour.
   - `media` : médias généralistes nationaux et régionaux, chacun avec une orientation éditoriale indicative. Le Point, Le Parisien et Sud Ouest n'y figurent pas : leur flux refuse les lecteurs automatiques, n'a pas de dates ou ne répond pas. Certains médias sont marqués :
     - `"investigative": true` pour la **presse d'investigation**, nationale et locale. L'Informé et Arrêt sur images n'y figurent pas : pas de flux RSS exploitable ;
     - `specialty` pour la **presse spécialisée**, avec son type d'actualité (Gaming, Économie, Sport, Cinéma…). Les Échos, Capital, Voici, Gala et Purepeople n'y figurent pas : leur flux RSS est introuvable ou refuse les lecteurs automatiques ;
@@ -73,7 +73,7 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 ├── parlement/          # Votes de l'Assemblée nationale et du Sénat sur les lois
 ├── ratings/            # Notes IMDb, Metacritic, OpenCritic des œuvres (OMDb, OpenCritic, RAWG)
 ├── socialtrends/       # Tendances hors presse (Google Trends, Reddit) et rapprochement avec la presse
-├── sources/             # Chargement et validation de la liste des sources
+├── internal/sources/    # Chargement et validation de la liste des sources
 │   └── sources.json     # Liste des sources agrégées (source de vérité)
 ├── topics/              # Liste des types d'actualité (source de vérité)
 ├── models/              # Modèle Article
@@ -190,7 +190,7 @@ cp .env.example .env
 | `OPENCRITIC_API_KEY` | Notes OpenCritic des jeux (API officielle sur RapidAPI) | sans elle, pas de note OpenCritic |
 | `RAWG_API_KEY` | Notes Metacritic des jeux ([clé gratuite](https://rawg.io/apidocs)) | sans elle, pas de note Metacritic des jeux |
 | `FACTCHECK_API_KEY` | Verdicts des fact-checkeurs dans les synthèses ([clé d'API Google Cloud gratuite](https://developers.google.com/fact-check/tools/api), API « Fact Check Tools » activée) | sans elle, seuls les articles des sources de fact-checking sont affichés |
-| `SOURCES_FILE` | Fichier JSON des sources qui remplace la liste intégrée au binaire (Docker Compose y monte `sources/sources.json`) | la liste `sources/sources.json` intégrée à la compilation |
+| `SOURCES_FILE` | Fichier JSON des sources qui remplace la liste intégrée au binaire (Docker Compose y monte `internal/sources/sources.json`) | la liste `internal/sources/sources.json` intégrée à la compilation |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Application Reddit gratuite de type « script » ([reddit.com/prefs/apps](https://www.reddit.com/prefs/apps)), pour les tendances Reddit | sans elles, Reddit n'est pas suivi |
 | `REDDIT_SUBREDDITS` | Communautés suivies, séparées par des virgules | `france` |
 | `REDDIT_USER_AGENT` | User-Agent envoyé à Reddit, idéalement avec votre pseudo | `server:goquickactu:1.0` |
@@ -349,7 +349,7 @@ La génération prend plusieurs minutes avec l'IA locale (environ 3 minutes pour
 
 ### Changement de la liste des sources
 
-Les sources sont dans [`sources/sources.json`](sources/sources.json) :
+Les sources sont dans [`internal/sources/sources.json`](internal/sources/sources.json) :
 
 ```json
 {
