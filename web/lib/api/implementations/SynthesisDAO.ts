@@ -2,8 +2,9 @@ import type { ISynthesisDAO } from "../interfaces/ISynthesisDAO";
 import type { CountrySynthesis, SynthesisResponse, TopicSynthesis } from "../types";
 import { BaseDAO } from "./BaseDAO";
 
-// Une synthèse coûte un appel au modèle : on la garde 15 minutes.
-const REVALIDATE = 900;
+// L'API garde elle-même les synthèses et les renouvelle en arrière-plan :
+// un cache court ici suffit, et laisse voir vite la nouvelle version.
+const REVALIDATE = 60;
 
 export class SynthesisDAO extends BaseDAO implements ISynthesisDAO {
   private readonly action = "/synthesis";

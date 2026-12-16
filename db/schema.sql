@@ -1,6 +1,6 @@
 -- Script de création de la base de données PostgreSQL pour Go-Quick-Actu.
 -- L'application crée ce schéma et met à jour la table "sources"
--- automatiquement au démarrage (voir db/postgres.go), ce script sert pour
+-- automatiquement au démarrage (voir db/schema.go), ce script sert pour
 -- une mise en place manuelle (psql, outil d'admin, conteneur d'init, etc.).
 
 -- À exécuter en tant que superutilisateur / rôle disposant du droit CREATEDB,
@@ -98,7 +98,7 @@ CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles (source_id);
 CREATE INDEX IF NOT EXISTS idx_articles_topic_id ON articles (topic_id);
 CREATE INDEX IF NOT EXISTS idx_article_topics_topic_id ON article_topics (topic_id);
 
--- Les sources ne sont pas listées ici : sources/sources.json fait foi, et
+-- Les sources ne sont pas listées ici : internal/sources/sources.json fait foi, et
 -- l'application les insère et les met à jour à chaque démarrage.
 
 -- Données de référence : types d'actualité.
@@ -156,3 +156,12 @@ CREATE TABLE IF NOT EXISTS article_countries (
 
 CREATE INDEX IF NOT EXISTS idx_article_countries_country
 ON article_countries (country);
+
+-- Synthèses écrites par l'IA, gardées pour être servies sans attendre
+-- (voir internal/aicache). fingerprint identifie les articles utilisés.
+CREATE TABLE IF NOT EXISTS ai_cache (
+    key          TEXT PRIMARY KEY,
+    fingerprint  TEXT NOT NULL,
+    content      JSONB NOT NULL,
+    generated_at TIMESTAMPTZ NOT NULL
+);

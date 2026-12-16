@@ -13,6 +13,8 @@ import (
 	"goquickactu/articledao"
 	"goquickactu/digest"
 	"goquickactu/ia"
+	"goquickactu/internal/aicache"
+	"goquickactu/models"
 	"goquickactu/topics"
 )
 
@@ -146,13 +148,61 @@ func GetTopicSynthesis(c *gin.Context) {
 		})
 		return
 	}
-	periodSynthesis(c, topic, "", "le sujet « "+topic+" »", gin.H{"topic": topic})
+	answerPeriod(c, func(hours int) period { return topicPeriod(topic, hours) }, gin.H{"topic": topic})
 }
 
-// periodSynthesis answers a synthesis of the last hours (query parameter
-// "hours") of the articles of one topic and/or one country: subject names
-// them for the model, and fields are added to the answer.
-func periodSynthesis(c *gin.Context, topic, country, subject string, fields gin.H) {
+// period is a synthesis of the last hours of the articles of one topic or
+// one country; subject names them for the model.
+type period struct {
+	topic, country, subject string
+	hours                   int
+}
+
+func topicPeriod(topic string, hours int) period {
+	return period{topic: topic, subject: "le sujet « " + topic + " »", hours: hours}
+}
+
+// periodSummary is what the model wrote about a period.
+type periodSummary struct {
+	From          time.Time `json:"period_start"`
+	To            time.Time `json:"period_end"`
+	ArticlesCount int       `json:"articles_count"`
+	ia.Digest
+}
+
+func (p period) key() string {
+	return "period:" + p.topic + ":" + p.country + ":" + strconv.Itoa(p.hours)
+}
+
+func (p period) articles() (articles []models.Article, from, to time.Time, err error) {
+	to = time.Now().In(digest.Paris)
+	from = to.Add(-time.Duration(p.hours) * time.Hour)
+	articles, err = articledao.GetArticlesBetween(from, to, p.topic, p.country, topicMaxArticles)
+	return articles, from, to, err
+}
+
+func (p period) summarize(articles []models.Article, from, to time.Time) (periodSummary, error) {
+	d, err := ia.Summarize(articles, topicMaxStories,
+		p.subject+" sur les dernières "+strconv.Itoa(p.hours)+" heures")
+	if err != nil {
+		return periodSummary{}, err
+	}
+	return periodSummary{From: from, To: to, ArticlesCount: len(articles), Digest: d}, nil
+}
+
+// warm writes the synthesis ahead of a visit.
+func (p period) warm() error {
+	articles, from, to, err := p.articles()
+	if err != nil || len(articles) == 0 {
+		return err
+	}
+	return aicache.Warm(p.key(), aicache.Fingerprint(articles),
+		func() (periodSummary, error) { return p.summarize(articles, from, to) })
+}
+
+// answerPeriod answers the synthesis of the period newPeriod builds from
+// the "hours" query parameter; fields are added to the answer.
+func answerPeriod(c *gin.Context, newPeriod func(hours int) period, fields gin.H) {
 	level, ok := minLevel(c)
 	if !ok {
 		return
@@ -162,9 +212,8 @@ func periodSynthesis(c *gin.Context, topic, country, subject string, fields gin.
 		return
 	}
 
-	to := time.Now().In(digest.Paris)
-	from := to.Add(-time.Duration(hours) * time.Hour)
-	articles, err := articledao.GetArticlesBetween(from, to, topic, country, topicMaxArticles)
+	p := newPeriod(hours)
+	articles, from, to, err := p.articles()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -174,19 +223,19 @@ func periodSynthesis(c *gin.Context, topic, country, subject string, fields gin.
 		return
 	}
 
-	d, err := ia.Summarize(articles, topicMaxStories,
-		subject+" sur les dernières "+strconv.Itoa(hours)+" heures")
+	s, err := aicache.Get(p.key(), aicache.Fingerprint(articles), synthesisPolicy,
+		func() (periodSummary, error) { return p.summarize(articles, from, to) })
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	response := gin.H{
-		"period_start":   from,
-		"period_end":     to,
-		"articles_count": len(articles),
-		"overview":       d.Overview,
-		"stories":        filterStories(d.Stories, level),
+		"period_start":   s.From,
+		"period_end":     s.To,
+		"articles_count": s.ArticlesCount,
+		"overview":       s.Overview,
+		"stories":        filterStories(s.Stories, level),
 	}
 	for k, v := range fields {
 		response[k] = v

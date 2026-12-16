@@ -5,6 +5,7 @@ import (
 
 	"github.com/joho/godotenv"
 
+	"goquickactu/controllers"
 	"goquickactu/db"
 	"goquickactu/internal/article"
 	"goquickactu/internal/sources"
@@ -25,6 +26,8 @@ func main() {
 	// Initialisation du module Article
 	articleRepo := article.NewDAORepository()
 	articleService := article.NewService(articleRepo)
+	// Les synthèses les plus consultées sont écrites d'avance.
+	articleService.AfterAggregation(controllers.PrewarmSyntheses)
 	articleHandler := article.NewHandler(articleService)
 
 	sourcesService := sources.NewService()

@@ -15,7 +15,13 @@ func NewService(repo Repository) *Service {
 type Service struct {
 	repo        Repository
 	aggregating atomic.Bool
+	// afterAggregation, if set, runs once each aggregation is over.
+	afterAggregation func()
 }
+
+// AfterAggregation sets what to run, in the background, once an
+// aggregation is over. To call before the service is used.
+func (s *Service) AfterAggregation(f func()) { s.afterAggregation = f }
 
 func (s *Service) StartAggregation() bool {
 	if !s.aggregating.CompareAndSwap(false, true) {
@@ -23,8 +29,13 @@ func (s *Service) StartAggregation() bool {
 	}
 
 	go func() {
-		defer s.aggregating.Store(false)
-		s.runAggregation()
+		func() {
+			defer s.aggregating.Store(false)
+			s.runAggregation()
+		}()
+		if s.afterAggregation != nil {
+			s.afterAggregation()
+		}
 	}()
 
 	return true

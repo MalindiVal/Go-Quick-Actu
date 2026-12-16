@@ -34,33 +34,40 @@ func GetTrending(c *gin.Context) {
 	}
 
 	to := time.Now()
+	trends, err := computeTrends(to, hours, limit)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"hours":       hours,
+		"from":        to.Add(-time.Duration(hours) * time.Hour),
+		"to":          to,
+		"compared_to": strconv.Itoa(baselineDays) + " jours précédents",
+		"trends":      trends,
+	})
+}
+
+// computeTrends ranks the trending subjects of the hours before to.
+func computeTrends(to time.Time, hours, limit int) ([]trending.Trend, error) {
 	from := to.Add(-time.Duration(hours) * time.Hour)
 	recent, err := articledao.GetKeywordMentions(from, to)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
+		return nil, err
 	}
 	baseline, err := articledao.CountArticlesByKeyword(from.AddDate(0, 0, -baselineDays), from)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
+		return nil, err
 	}
 
-	trends := trending.Compute(recent, baseline, trending.Options{
+	return trending.Compute(recent, baseline, trending.Options{
 		MinSources:      2,
 		BaselineWindows: float64(baselineDays*24) / float64(hours),
 		// The news types are categories, not subjects; nor is the country
 		// every source covers.
 		Exclude: append([]string{"France", "actualité", "actualités"}, topics.Topics...),
 		Limit:   limit,
-	})
-	c.JSON(http.StatusOK, gin.H{
-		"hours":       hours,
-		"from":        from,
-		"to":          to,
-		"compared_to": strconv.Itoa(baselineDays) + " jours précédents",
-		"trends":      trends,
-	})
+	}), nil
 }
 
 // pressWindow is how far back press articles are matched against the

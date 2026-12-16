@@ -106,6 +106,14 @@ func initSchema(conn *sql.DB) error {
 			PRIMARY KEY (article_id, country)
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_article_countries_country ON article_countries (country)`,
+		// Texts written by the model, kept to be served at once (see
+		// package internal/aicache).
+		`CREATE TABLE IF NOT EXISTS ai_cache (
+			key TEXT PRIMARY KEY,
+			fingerprint TEXT NOT NULL,
+			content JSONB NOT NULL,
+			generated_at TIMESTAMPTZ NOT NULL
+		)`,
 	}
 
 	for _, stmt := range statements {

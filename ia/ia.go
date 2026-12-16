@@ -273,6 +273,11 @@ type synthesisResponse struct {
 	} `json:"perspectives"`
 }
 
+// maxSynthesisDescriptionRunes bounds each article of a synthesis prompt:
+// some feeds put the whole article in the description, which takes the
+// local model long to read.
+const maxSynthesisDescriptionRunes = 800
+
 // SynthesizeArticles takes several articles covering the same news story
 // (typically gathered by a shared keyword) and asks the model for a
 // neutral factual summary plus an explicit, per-source breakdown of how
@@ -345,7 +350,8 @@ Articles :
 			sourceType = "media"
 		}
 		fmt.Fprintf(&b, "%d. [%s - %s - %s] Titre : %s\n   Description : %s\n\n",
-			i+1, article.Source, sourceType, article.PoliticalLeaning, article.Title, article.Description)
+			i+1, article.Source, sourceType, article.PoliticalLeaning, article.Title,
+			shorten(article.Description, maxSynthesisDescriptionRunes))
 	}
 	if len(votes) > 0 {
 		b.WriteString("Votes au Parlement (résultats officiels) :\n")
