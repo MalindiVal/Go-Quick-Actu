@@ -5,16 +5,21 @@ import (
 
 	"goquickactu/article"
 	"goquickactu/controllers"
+	"goquickactu/sources"
 )
 
-func SetupRouter(articleHandler *article.Handler) *gin.Engine {
+func SetupRouter(
+	articleHandler *article.Handler,
+	sourcesHandler *sources.Handler,
+) *gin.Engine {
 	r := gin.Default()
 
 	r.GET("/articles", articleHandler.GetArticles)
 	r.POST("/aggregate", articleHandler.AggregateArticles)
 
-	r.GET("/sources", controllers.GetSources)
-	r.GET("/sources/logo", controllers.GetSourceLogo)
+	r.GET("/sources", sourcesHandler.GetSources)
+	r.GET("/sources/logo", sourcesHandler.GetSourceLogo)
+
 	r.GET("/topics", controllers.GetTopics)
 	r.GET("/trending", controllers.GetTrending)
 	r.GET("/trending/social", controllers.GetSocialTrending)

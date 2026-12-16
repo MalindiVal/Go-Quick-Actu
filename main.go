@@ -26,7 +26,11 @@ func main() {
 	articleRepo := article.NewDAORepository()
 	articleService := article.NewService(articleRepo)
 	articleHandler := article.NewHandler(articleService)
-	r := routes.SetupRouter(articleHandler)
+
+	sourcesService := sources.NewService()
+	sourcesHandler := sources.NewHandler(sourcesService)
+
+	r := routes.SetupRouter(articleHandler, sourcesHandler)
 
 	// Les logos des sources sont lus sur leurs sites en arrière-plan.
 	sites := make([]string, 0, len(sources.FeedSources))
