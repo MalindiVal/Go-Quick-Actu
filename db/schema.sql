@@ -5,7 +5,7 @@
 
 -- À exécuter en tant que superutilisateur / rôle disposant du droit CREATEDB,
 -- connecté à une base par défaut (ex: postgres), PAS à "quickactu" elle-même.
-CREATE DATABASE quickactu;
+CREATE DATABASE IF NOT EXISTS quickactu;
 
 -- Se connecter ensuite à la base nouvellement créée avant de lancer la suite :
 --   \c quickactu
@@ -71,6 +71,16 @@ CREATE TABLE IF NOT EXISTS article_topics (
     PRIMARY KEY (article_id, topic_id)
 );
 
+INSERT INTO article_topics (article_id, topic_id, position)
+SELECT id, topic_id, 0
+FROM articles
+WHERE topic_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+UPDATE articles
+SET topic_id = NULL
+WHERE topic_id IS NOT NULL;
+
 -- Association many-to-many entre articles et mots-clés.
 CREATE TABLE IF NOT EXISTS article_keywords (
     article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
@@ -112,3 +122,37 @@ INSERT INTO topics (name) VALUES
     ('Télévision'),
     ('People')
 ON CONFLICT (name) DO NOTHING;
+
+ALTER TABLE articles
+ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+CREATE TABLE IF NOT EXISTS article_works (
+    article_id INTEGER PRIMARY KEY
+        REFERENCES articles(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    original_title TEXT NOT NULL DEFAULT '',
+    title_key TEXT NOT NULL DEFAULT '',
+    year INTEGER NOT NULL DEFAULT 0,
+    checked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS work_ratings (
+    kind TEXT NOT NULL,
+    title_key TEXT NOT NULL,
+    year INTEGER NOT NULL DEFAULT 0,
+    ratings JSONB NOT NULL DEFAULT '[]',
+    fetched_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (kind, title_key, year)
+);
+
+CREATE TABLE IF NOT EXISTS article_countries (
+    article_id INTEGER NOT NULL
+        REFERENCES articles(id) ON DELETE CASCADE,
+    country CHAR(2) NOT NULL,
+    position SMALLINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (article_id, country)
+);
+
+CREATE INDEX IF NOT EXISTS idx_article_countries_country
+ON article_countries (country);
