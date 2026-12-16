@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,6 +12,8 @@ import (
 	"goquickactu/articledao"
 	"goquickactu/ia"
 	"goquickactu/internal/aicache"
+	"goquickactu/internal/background"
+	"goquickactu/internal/keywords"
 	"goquickactu/models"
 	"goquickactu/parlement"
 )
@@ -65,6 +68,7 @@ func GetSynthesis(c *gin.Context) {
 		return
 	}
 	response.Keyword = keyword // the stored one may differ in case
+	response.Definitions = definitionsOf(keyword, response.ArticlesUsed)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -80,6 +84,24 @@ type keywordSynthesis struct {
 	Synthesis    ia.Synthesis     `json:"synthesis"`
 	Votes        []parlement.Law  `json:"votes"`
 	Warning      string           `json:"warning,omitempty"`
+	// Definitions of the keyword and of those of the articles, by lower
+	// case keyword. Read at each request: they may come after the
+	// synthesis was stored.
+	Definitions map[string]keywords.Definition `json:"definitions,omitempty"`
+}
+
+// definitionsOf returns the known definitions of keyword and of the
+// keywords of articles. They are optional: an error only hides them.
+func definitionsOf(keyword string, articles []models.Article) map[string]keywords.Definition {
+	names := []string{keyword}
+	for _, a := range articles {
+		names = append(names, a.Keywords...)
+	}
+	found, err := keywords.Find(names)
+	if err != nil {
+		log.Printf("keywords: %v", err)
+	}
+	return found
 }
 
 func keywordKey(keyword string, limit int) string {
@@ -90,7 +112,11 @@ func synthesizeKeyword(keyword string, articles []models.Article) (keywordSynthe
 	// Bills voted on in Parliament whose title matches the keyword.
 	laws := parlement.Search(keyword, maxSynthesisLaws)
 
-	synthesis, err := ia.SynthesizeArticles(articles, parlement.Facts(laws))
+	if _, err := keywords.Define([]string{keyword}); err != nil {
+		log.Printf("keywords: defining %q: %v", keyword, err)
+	}
+
+	synthesis, err := ia.SynthesizeArticles(articles, parlement.Facts(laws), background.For(keyword, articles)...)
 	if err != nil {
 		return keywordSynthesis{}, err
 	}

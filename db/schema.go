@@ -106,6 +106,16 @@ func initSchema(conn *sql.DB) error {
 			PRIMARY KEY (article_id, country)
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_article_countries_country ON article_countries (country)`,
+		// Definition and category of the keywords, by lower-case keyword
+		// (see package internal/keywords). url is the page the definition
+		// comes from.
+		`CREATE TABLE IF NOT EXISTS keyword_definitions (
+			key TEXT PRIMARY KEY,
+			category TEXT NOT NULL DEFAULT '',
+			definition TEXT NOT NULL DEFAULT '',
+			url TEXT NOT NULL DEFAULT '',
+			defined_at TIMESTAMPTZ NOT NULL
+		)`,
 		// Texts written by the model, kept to be served at once (see
 		// package internal/aicache).
 		`CREATE TABLE IF NOT EXISTS ai_cache (

@@ -165,3 +165,14 @@ CREATE TABLE IF NOT EXISTS ai_cache (
     content      JSONB NOT NULL,
     generated_at TIMESTAMPTZ NOT NULL
 );
+
+-- Définition et catégorie (Personnalité, Lieu, Affaire, Mouvement, Produit,
+-- Événement) des mots-clés, par mot-clé en minuscules (voir
+-- internal/keywords). Vides si rien ne convient.
+CREATE TABLE IF NOT EXISTS keyword_definitions (
+    key        TEXT PRIMARY KEY,
+    category   TEXT NOT NULL DEFAULT '',
+    definition TEXT NOT NULL DEFAULT '',
+    url        TEXT NOT NULL DEFAULT '', -- page Wikipédia de la définition
+    defined_at TIMESTAMPTZ NOT NULL
+);

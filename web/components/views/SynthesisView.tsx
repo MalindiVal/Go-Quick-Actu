@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useFactChecksFor, useSources, useSynthesis } from "@/hooks";
 import type { SourceKind } from "@/lib/api/types";
-import { axisPosition, formatShort, KINDS, votesHref } from "@/lib/format";
+import { axisPosition, formatShort, KINDS, synthesisHref, votesHref } from "@/lib/format";
 import { isVideo } from "@/lib/video";
 import { ArticleImage } from "@/components/ArticleImage";
 import { FactCheckArticles, FactCheckReviews } from "@/components/FactChecks";
@@ -11,7 +12,7 @@ import { Perspectives, type PerspectiveItem } from "@/components/Perspectives";
 import { Ratings } from "@/components/Ratings";
 import { SynthesisSkeleton } from "@/components/ui/skeletons/SynthesisSkeleton";
 import { VideoPlayer } from "@/components/VideoPlayer";
-import { CoverageBar, CoverageLegend, Empty, KeywordChips, SourceName } from "@/components/ui";
+import { CoverageBar, CoverageLegend, Empty, KeywordChips, KeywordNote, SourceName } from "@/components/ui";
 import { AsideCard, AsideColumn, Columns, MainColumn, Page, Section } from "@/components/layout";
 
 export function SynthesisView({ keyword }: { keyword: string }) {
@@ -68,6 +69,10 @@ export function SynthesisView({ keyword }: { keyword: string }) {
   const related = [...new Set(articles.flatMap((a) => a.keywords))]
     .filter((k) => k.toLowerCase() !== keyword.toLowerCase())
     .slice(0, 8);
+  const infoOf = (k: string) => data.definitions?.[k.trim().replace(/\s+/g, " ").toLowerCase()];
+  // Mots-clés liés qui ont une définition ; les autres restent de simples liens.
+  const glossary = related.filter((k) => infoOf(k)?.definition).slice(0, 5);
+  const others = related.filter((k) => !glossary.includes(k));
   const blindSpot = blindSpotText(items);
   // Image d'en-tête : celle d'un article de presse écrite, sinon de n'importe
   // quel contenu (les miniatures YouTube ont souvent des bandes noires).
@@ -87,6 +92,7 @@ export function SynthesisView({ keyword }: { keyword: string }) {
       <h1 className="title-xl" style={{ marginBottom: 20 }}>
         « {data.keyword} »
       </h1>
+      <KeywordNote info={infoOf(data.keyword)} className="keyword-note--lead" />
       {work && (
         <div style={{ marginBottom: 20 }}>
           <Ratings work={work} />
@@ -170,7 +176,21 @@ export function SynthesisView({ keyword }: { keyword: string }) {
           </AsideCard>
           {related.length > 0 && (
             <AsideCard id="mots" title="Mots-clés liés">
-              <KeywordChips keywords={related} />
+              {glossary.length > 0 && (
+                <dl className="glossary">
+                  {glossary.map((k) => (
+                    <div key={k}>
+                      <dt>
+                        <Link href={synthesisHref(k)}>{k}</Link>
+                      </dt>
+                      <dd>
+                        <KeywordNote info={infoOf(k)} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <KeywordChips keywords={others} />
             </AsideCard>
           )}
           <section aria-labelledby="corpus">

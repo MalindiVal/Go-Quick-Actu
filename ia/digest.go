@@ -108,7 +108,10 @@ type digestResponse struct {
 // The model refers to articles by their number in the prompt rather than
 // by source name, so sources and links in the result always come from
 // the database, never from the model's text.
-func Summarize(articles []models.Article, maxStories int, context string) (Digest, error) {
+//
+// background are earlier summaries of some of these stories, given as mere
+// context.
+func Summarize(articles []models.Article, maxStories int, context string, background ...Background) (Digest, error) {
 	if len(articles) == 0 {
 		return Digest{}, fmt.Errorf("ia: no articles to summarize")
 	}
@@ -141,7 +144,8 @@ Ta tâche :
 
 Règles :
 - N'utilise QUE les informations présentes dans les contenus : n'ajoute
-  aucun fait, nom, chiffre ou événement qui n'y figure pas.
+  aucun fait, nom, chiffre ou événement qui n'y figure pas. Ne complète
+  pas les dates : « samedi » reste « samedi ».
 - Une affirmation qui ne vient que d'une source "social", "party" ou
   "ngo" doit être attribuée (« selon tel parti... », « selon telle
   association... »), jamais présentée comme un fait.
@@ -167,20 +171,22 @@ Contenus :
 		fmt.Fprintf(&b, "%d. [%s - %s] %s\n   %s\n\n",
 			i+1, a.Source, sourceType, a.Title, shorten(a.Description, maxDigestDescriptionRunes))
 	}
+	b.WriteString(backgroundPrompt(background))
 
 	var parsed digestResponse
 	if err := askWithFallback(5*time.Minute, b.String(), 8192, anthropic.BetaOutputConfigEffortMedium, &parsed); err != nil {
 		return Digest{}, err
 	}
 
+	checkDates := dateChecker(articles)
 	result := Digest{
-		Overview: strings.TrimSpace(parsed.Overview),
+		Overview: checkDates(strings.TrimSpace(parsed.Overview)),
 		Stories:  make([]DigestStory, 0, len(parsed.Stories)),
 	}
 	for _, s := range parsed.Stories {
 		story := DigestStory{
 			Title:      strings.TrimSpace(s.Title),
-			Summary:    strings.TrimSpace(s.Summary),
+			Summary:    checkDates(strings.TrimSpace(s.Summary)),
 			Importance: Importance{ModelRating: min(max(s.Importance, 1), 5)},
 		}
 		kinds := map[string]bool{}

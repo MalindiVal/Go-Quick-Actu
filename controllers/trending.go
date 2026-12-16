@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"goquickactu/articledao"
+	"goquickactu/internal/keywords"
 	"goquickactu/internal/trending"
 	"goquickactu/socialtrends"
 	"goquickactu/topics"
@@ -39,6 +41,7 @@ func GetTrending(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	describeTrends(trends)
 	c.JSON(http.StatusOK, gin.H{
 		"hours":       hours,
 		"from":        to.Add(-time.Duration(hours) * time.Hour),
@@ -46,6 +49,23 @@ func GetTrending(c *gin.Context) {
 		"compared_to": strconv.Itoa(baselineDays) + " jours précédents",
 		"trends":      trends,
 	})
+}
+
+// describeTrends adds the category and definition of each trend, when
+// known. An error only hides them.
+func describeTrends(trends []trending.Trend) {
+	names := make([]string, len(trends))
+	for i, t := range trends {
+		names[i] = t.Keyword
+	}
+	found, err := keywords.Find(names)
+	if err != nil {
+		log.Printf("keywords: %v", err)
+	}
+	for i := range trends {
+		d := found[trending.Key(trends[i].Keyword)]
+		trends[i].Category, trends[i].Definition, trends[i].DefinitionURL = d.Category, d.Definition, d.URL
+	}
 }
 
 // computeTrends ranks the trending subjects of the hours before to.

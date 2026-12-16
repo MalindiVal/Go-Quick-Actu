@@ -14,6 +14,7 @@ import (
 	"goquickactu/digest"
 	"goquickactu/ia"
 	"goquickactu/internal/aicache"
+	"goquickactu/internal/background"
 	"goquickactu/models"
 	"goquickactu/topics"
 )
@@ -183,7 +184,8 @@ func (p period) articles() (articles []models.Article, from, to time.Time, err e
 
 func (p period) summarize(articles []models.Article, from, to time.Time) (periodSummary, error) {
 	d, err := ia.Summarize(articles, topicMaxStories,
-		p.subject+" sur les dernières "+strconv.Itoa(p.hours)+" heures")
+		p.subject+" sur les dernières "+strconv.Itoa(p.hours)+" heures",
+		background.For("", articles)...)
 	if err != nil {
 		return periodSummary{}, err
 	}

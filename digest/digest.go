@@ -17,6 +17,7 @@ import (
 	"goquickactu/db"
 	"goquickactu/ia"
 	"goquickactu/internal/aicache"
+	"goquickactu/internal/background"
 	"goquickactu/models"
 )
 
@@ -166,7 +167,7 @@ func write(edition string, from, to time.Time, label string, articles []models.A
 	if edition == Live {
 		maxStories = 5
 	}
-	d, err := ia.Summarize(articles, maxStories, label)
+	d, err := ia.Summarize(articles, maxStories, label, background.For("", articles)...)
 	if err != nil {
 		return Edition{}, err
 	}

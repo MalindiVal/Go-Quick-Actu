@@ -50,6 +50,11 @@ type Trend struct {
 	Status   Status    `json:"status"`
 	Topic    string    `json:"topic,omitempty"`
 	LatestAt time.Time `json:"latest_at"`
+	// Category and Definition describe the keyword, when known. Compute
+	// leaves them empty (see package internal/keywords).
+	Category      string `json:"category,omitempty"`
+	Definition    string `json:"definition,omitempty"`
+	DefinitionURL string `json:"definition_url,omitempty"`
 }
 
 // Options tunes the ranking.

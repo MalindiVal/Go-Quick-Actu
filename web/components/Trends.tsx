@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Trend, TrendStatus } from "@/lib/api";
+import { KeywordNote } from "@/components/ui/KeywordNote";
 import { KINDS, KIND_LABEL, formatTime, synthesisHref, topicHref } from "@/lib/format";
 
 const STATUS_LABEL: Record<TrendStatus, string> = { new: "Nouveau", rising: "En hausse", steady: "Installé" };
@@ -13,7 +14,7 @@ export function TrendStrip({ trends }: { trends: Trend[] }) {
   return (
     <div className="trend-strip">
       {trends.map((t, i) => (
-        <Link key={t.keyword} href={synthesisHref(t.keyword)} className="chip" title={`${t.articles} articles, ${t.sources} sources`}>
+        <Link key={t.keyword} href={synthesisHref(t.keyword)} className="chip" title={`${t.definition ? t.definition + " — " : ""}${t.articles} articles, ${t.sources} sources`}>
           <span className="trend-rank">{i + 1}</span>
           <span>{t.keyword}</span>
           {t.status !== "steady" && <TrendBadge status={t.status} />}
@@ -44,6 +45,7 @@ export function TrendList({ trends }: { trends: Trend[] }) {
             {t.keyword}
           </Link>
           <TrendBadge status={t.status} />
+          <KeywordNote info={t} className="trend-item__note" />
           <div className="trend-item__meta">
             <span>
               <strong style={{ color: "var(--ink)" }}>{t.articles}</strong> articles · {kindsLine(t)}
