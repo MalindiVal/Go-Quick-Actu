@@ -11,9 +11,9 @@ import (
 	"github.com/lib/pq"
 
 	"goquickactu/db"
+	"goquickactu/internal/trending"
 	"goquickactu/models"
 	"goquickactu/topics"
-	"goquickactu/trending"
 )
 
 func GetByID(ctx context.Context, id int64) (*models.Article, error) {

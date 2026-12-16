@@ -8,9 +8,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"goquickactu/articledao"
+	"goquickactu/internal/trending"
 	"goquickactu/socialtrends"
 	"goquickactu/topics"
-	"goquickactu/trending"
 )
 
 // baselineDays is the comparison period: a subject trends when it is
