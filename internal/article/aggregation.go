@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"goquickactu/ia"
+	"goquickactu/internal/sources"
 	"goquickactu/rss"
-	"goquickactu/sources"
 )
 
 const defaultMaxItemsPerFeed = 20
