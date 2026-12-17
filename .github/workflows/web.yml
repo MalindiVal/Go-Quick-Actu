@@ -1,0 +1,109 @@
+# Site web Next.js (dossier web/) : vérifications, puis image Docker.
+#
+# Le site est rendu côté serveur et relaie l'API Go (/api) : il lui faut un
+# serveur Node, donc pas de GitHub Pages, qui ne sert que des fichiers
+# statiques. L'image publiée se lance avec la variable API_URL :
+#
+#   docker run -p 3000:3000 -e API_URL=http://adresse-de-l-api:8080 \
+#     ghcr.io/malindival/go-quick-actu-web:latest
+#
+# L'API Go a son propre workflow : deploy.yml.
+name: Site web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yml"
+  # Lancement manuel depuis l'onglet Actions.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau commit annule les vérifications en cours d'une PR, mais jamais
+# une publication depuis main.
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build & vérifications
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          # Même version que web/Dockerfile.
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Restaurer le cache de Next.js
+        uses: actions/cache@v4
+        with:
+          path: web/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ hashFiles('web/**/*.ts', 'web/**/*.tsx', 'web/**/*.css') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier les types
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Build & push de l'image Docker
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login sur GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extraire les métadonnées de l'image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # Suffixe -web : l'image sans suffixe est celle de l'API.
+          images: ghcr.io/${{ github.repository }}-web
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
