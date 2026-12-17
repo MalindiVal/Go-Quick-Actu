@@ -13,7 +13,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"unicode"
 )
 
 // Mention is one keyword of one article published in the recent window.
@@ -51,6 +50,11 @@ type Trend struct {
 	Status   Status    `json:"status"`
 	Topic    string    `json:"topic,omitempty"`
 	LatestAt time.Time `json:"latest_at"`
+	// Category and Definition describe the keyword, when known. Compute
+	// leaves them empty (see package internal/keywords).
+	Category      string `json:"category,omitempty"`
+	Definition    string `json:"definition,omitempty"`
+	DefinitionURL string `json:"definition_url,omitempty"`
 }
 
 // Options tunes the ranking.
@@ -72,14 +76,6 @@ type Options struct {
 // broad keyword ("gouvernement") from swallowing the precise subjects
 // ("Knesset") whose few articles also mention it.
 const mergeSimilarity = 0.5
-
-type group struct {
-	forms    map[string]int // spelling -> uses, to display the usual one
-	articles map[int]bool
-	sources  map[string]string // source -> type
-	topics   map[string]int
-	latest   time.Time
-}
 
 // Compute ranks the trending subjects from the recent mentions and, for
 // the comparison period, the number of articles per keyword (keyed by
@@ -200,74 +196,4 @@ func Compute(recent []Mention, baseline map[string]int, opt Options) []Trend {
 		out = append(out, r.trend)
 	}
 	return out
-}
-
-// Key is the form keywords are compared under: lower case, single spaces.
-func Key(keyword string) string {
-	return strings.ToLower(strings.Join(strings.Fields(keyword), " "))
-}
-
-// jaccard is the number of articles a and b share over the number of
-// articles either has.
-func jaccard(a, b map[int]bool) float64 {
-	n := 0
-	for id := range a {
-		if b[id] {
-			n++
-		}
-	}
-	union := len(a) + len(b) - n
-	if union == 0 {
-		return 0
-	}
-	return float64(n) / float64(union)
-}
-
-// concentration is the share of the n articles whose main type is the
-// most common one.
-func concentration(topics map[string]int, n int) float64 {
-	if n == 0 {
-		return 0
-	}
-	best := 0
-	for _, c := range topics {
-		best = max(best, c)
-	}
-	return float64(best) / float64(n)
-}
-
-// isName tells whether a keyword is mostly written capitalized, as proper
-// nouns are ("Marine Le Pen", "Loi de finances" but not "budget").
-func isName(_ string, forms map[string]int) bool {
-	upper, total := 0, 0
-	for f, c := range forms {
-		total += c
-		for _, r := range f {
-			if unicode.IsUpper(r) {
-				upper += c
-			}
-			break
-		}
-	}
-	return upper*2 > total
-}
-
-func usualForm(forms map[string]int) string {
-	best, bestN := "", -1
-	for f, n := range forms {
-		if n > bestN || (n == bestN && f < best) {
-			best, bestN = f, n
-		}
-	}
-	return best
-}
-
-func mainTopic(topics map[string]int) string {
-	best, bestN := "", 0
-	for t, n := range topics {
-		if n > bestN || (n == bestN && t < best) {
-			best, bestN = t, n
-		}
-	}
-	return best
 }

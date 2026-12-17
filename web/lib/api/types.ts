@@ -136,6 +136,26 @@ export type SourceViewpoint = {
   viewpoint: string;
 };
 
+export type KeywordCategory =
+  | "Personnalité"
+  | "Lieu"
+  | "Institution"
+  | "Entreprise"
+  | "Média"
+  | "Équipe"
+  | "Mouvement"
+  | "Affaire"
+  | "Événement"
+  | "Loi"
+  | "Fonction"
+  | "Œuvre"
+  | "Produit"
+  | "Thème";
+
+// Ce qu'on sait d'un mot-clé : sa catégorie (choisie par l'IA), sa
+// définition et la page Wikipédia dont elle vient.
+export type KeywordDefinition = { category?: KeywordCategory; definition?: string; definition_url?: string };
+
 export type SynthesisResponse = {
   keyword: string;
   sources_count: number;
@@ -144,6 +164,8 @@ export type SynthesisResponse = {
   warning?: string;
   // Lois votées au Parlement dont le titre correspond au mot-clé.
   votes?: Law[];
+  // Par mot-clé en minuscules ; seulement les mots-clés déjà définis.
+  definitions?: Record<string, KeywordDefinition>;
 };
 
 export type Source = {
@@ -174,7 +196,7 @@ export type Trend = {
   status: TrendStatus;
   topic?: string;
   latest_at: string;
-};
+} & KeywordDefinition;
 
 export type TrendingResponse = { hours: number; from: string; to: string; compared_to: string; trends: Trend[] };
 

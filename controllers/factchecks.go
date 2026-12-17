@@ -11,8 +11,8 @@ import (
 
 	"goquickactu/articledao"
 	"goquickactu/factcheck"
+	"goquickactu/internal/sources"
 	"goquickactu/models"
-	"goquickactu/sources"
 )
 
 // factCheckKeywordDays is how far back the articles of the fact-checkers

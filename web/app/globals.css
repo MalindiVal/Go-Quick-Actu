@@ -74,6 +74,13 @@ button { font: inherit; cursor: pointer; }
 .btn:hover { color: #fff; background: #000; }
 .link-arrow { font-size: 13px; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; }
 .tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+.tag--keyword { color: var(--muted); background: var(--sand); }
+.keyword-note { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.keyword-note .tag { margin-right: 4px; }
+.keyword-note--lead { font-size: 17px; max-width: 720px; margin-bottom: 20px; }
+.glossary { display: flex; flex-direction: column; gap: 14px; margin: 0 0 16px; }
+.glossary dt { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+.glossary dd { margin: 0; }
 .tag--media { color: var(--media); background: #e6edf7; }
 .tag--official { color: #4a535c; background: #e9ecee; }
 .tag--social { color: #8a4b10; background: #fbf0e2; }
@@ -214,6 +221,7 @@ button { font: inherit; cursor: pointer; }
 .trend-item__rank { font-family: var(--serif); font-size: 28px; font-weight: 700; color: var(--subtle); grid-row: span 2; }
 .trend-item__title { font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--ink); text-decoration: none; }
 .trend-item__title:hover { color: var(--link); text-decoration: underline; }
+.trend-item__note { grid-column: 2 / 4; }
 .trend-item__meta { grid-column: 2 / 4; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
 @media (max-width: 640px) {
   .trend-item { grid-template-columns: 32px 1fr; }

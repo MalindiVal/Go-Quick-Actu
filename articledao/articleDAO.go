@@ -11,10 +11,36 @@ import (
 	"github.com/lib/pq"
 
 	"goquickactu/db"
+	"goquickactu/internal/trending"
 	"goquickactu/models"
 	"goquickactu/topics"
-	"goquickactu/trending"
 )
+
+func GetByID(ctx context.Context, id int64) (*models.Article, error) {
+	conn, err := db.Connect()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := conn.QueryContext(ctx, selectArticlesBase+`
+        WHERE a.id = $1
+    `, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	articles, err := scanArticles(rows)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(articles) == 0 {
+		return nil, sql.ErrNoRows
+	}
+
+	return &articles[0], nil
+}
 
 // SaveArticle inserts or updates an article.
 //

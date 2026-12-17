@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"goquickactu/trending"
+	"goquickactu/internal/trending"
 )
 
 // PressIndex is the keywords of recent articles, to tell whether a social

@@ -10,13 +10,15 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 	_ "time/tzdata" // the runtime image has no time zone database
 
 	"goquickactu/articledao"
 	"goquickactu/db"
 	"goquickactu/ia"
+	"goquickactu/internal/aicache"
+	"goquickactu/internal/background"
+	"goquickactu/models"
 )
 
 // Edition names, as used in the API.
@@ -32,9 +34,11 @@ const (
 	maxArticles = 60
 	// liveWindow is how far back the direct edition looks.
 	liveWindow = 3 * time.Hour
-	// liveCacheTTL avoids re-running the model for every direct request.
-	liveCacheTTL = 10 * time.Minute
 )
+
+// livePolicy: the direct edition is rewritten at most every 10 minutes,
+// and never served more than an hour late.
+var livePolicy = aicache.Policy{RefreshAfter: 10 * time.Minute, MaxStale: time.Hour}
 
 // Paris is the time zone editions are scheduled in.
 var Paris = mustLoad("Europe/Paris")
@@ -129,30 +133,22 @@ func Generate(edition string, day time.Time) (Edition, error) {
 	return e, save(e)
 }
 
-var (
-	liveMu     sync.Mutex
-	liveCached Edition
-)
-
-// GetLive returns the direct edition: the last few hours, regenerated at
-// most every liveCacheTTL. The lock also keeps concurrent requests from
-// running the model several times at once.
+// GetLive returns the direct edition: the last few hours. When new
+// articles came in, the previous one is served while the next is written
+// in the background.
 func GetLive() (Edition, error) {
-	liveMu.Lock()
-	defer liveMu.Unlock()
-
-	if !liveCached.GeneratedAt.IsZero() && time.Since(liveCached.GeneratedAt) < liveCacheTTL {
-		return liveCached, nil
-	}
-
 	to := time.Now().In(Paris)
 	from := to.Add(-liveWindow)
-	e, err := build(Live, from, to, fmt.Sprintf("en direct, les dernières %d heures", int(liveWindow.Hours())))
+	articles, err := articledao.GetArticlesBetween(from, to, "", "", maxArticles)
 	if err != nil {
 		return Edition{}, err
 	}
-	liveCached = e
-	return e, nil
+	if len(articles) == 0 {
+		return Edition{}, ErrNoArticles
+	}
+	return aicache.Get("digest:"+Live, aicache.Fingerprint(articles), livePolicy, func() (Edition, error) {
+		return write(Live, from, to, fmt.Sprintf("en direct, les dernières %d heures", int(liveWindow.Hours())), articles)
+	})
 }
 
 func build(edition string, from, to time.Time, label string) (Edition, error) {
@@ -163,12 +159,15 @@ func build(edition string, from, to time.Time, label string) (Edition, error) {
 	if len(articles) == 0 {
 		return Edition{}, ErrNoArticles
 	}
+	return write(edition, from, to, label, articles)
+}
 
+func write(edition string, from, to time.Time, label string, articles []models.Article) (Edition, error) {
 	maxStories := 8
 	if edition == Live {
 		maxStories = 5
 	}
-	d, err := ia.Summarize(articles, maxStories, label)
+	d, err := ia.Summarize(articles, maxStories, label, background.For("", articles)...)
 	if err != nil {
 		return Edition{}, err
 	}

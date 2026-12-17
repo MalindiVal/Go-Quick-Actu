@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"goquickactu/trending"
+	"goquickactu/internal/trending"
 )
 
 func TestParseGoogle(t *testing.T) {

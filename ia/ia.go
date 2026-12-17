@@ -273,6 +273,11 @@ type synthesisResponse struct {
 	} `json:"perspectives"`
 }
 
+// maxSynthesisDescriptionRunes bounds each article of a synthesis prompt:
+// some feeds put the whole article in the description, which takes the
+// local model long to read.
+const maxSynthesisDescriptionRunes = 800
+
 // SynthesizeArticles takes several articles covering the same news story
 // (typically gathered by a shared keyword) and asks the model for a
 // neutral factual summary plus an explicit, per-source breakdown of how
@@ -281,7 +286,8 @@ type synthesisResponse struct {
 //
 // votes are official results of votes in Parliament on bills matching the
 // story, one line each (possibly none): the model may cite them as facts.
-func SynthesizeArticles(articles []models.Article, votes []string) (Synthesis, error) {
+// background are earlier summaries of the story, given as mere context.
+func SynthesizeArticles(articles []models.Article, votes []string, background ...Background) (Synthesis, error) {
 	if len(articles) == 0 {
 		return Synthesis{}, fmt.Errorf("ia: no articles to synthesize")
 	}
@@ -316,7 +322,9 @@ Ta tâche :
    (« selon tel parti... », « selon telle association... »).
 4. N'utilise QUE les informations présentes dans les contenus ci-dessous :
    n'ajoute aucun fait, nom, chiffre ou événement qui n'y figure pas. Si
-   les contenus sont courts, fais une synthèse courte.
+   les contenus sont courts, fais une synthèse courte. Recopie les dates
+   telles quelles : si un contenu dit « samedi » ou « hier », n'ajoute ni
+   numéro de jour ni mois.
 5. Lis attentivement chaque titre : les expressions imagées ou ironiques
    (« manger son chapeau », « enterrer ses ambitions »...) ont un sens
    figuré, ne les prends pas au pied de la lettre et n'inverse pas leur
@@ -345,7 +353,8 @@ Articles :
 			sourceType = "media"
 		}
 		fmt.Fprintf(&b, "%d. [%s - %s - %s] Titre : %s\n   Description : %s\n\n",
-			i+1, article.Source, sourceType, article.PoliticalLeaning, article.Title, article.Description)
+			i+1, article.Source, sourceType, article.PoliticalLeaning, article.Title,
+			shorten(article.Description, maxSynthesisDescriptionRunes))
 	}
 	if len(votes) > 0 {
 		b.WriteString("Votes au Parlement (résultats officiels) :\n")
@@ -353,21 +362,23 @@ Articles :
 			fmt.Fprintf(&b, "- %s\n", v)
 		}
 	}
+	b.WriteString(backgroundPrompt(background))
 
 	var parsed synthesisResponse
 	if err := askWithFallback(5*time.Minute, b.String(), 16000, anthropic.BetaOutputConfigEffortMedium, &parsed); err != nil {
 		return Synthesis{}, err
 	}
 
+	checkDates := dateChecker(articles)
 	result := Synthesis{
-		Summary:      strings.TrimSpace(parsed.Summary),
+		Summary:      checkDates(strings.TrimSpace(parsed.Summary)),
 		Perspectives: make([]SourceViewpoint, 0, len(parsed.Perspectives)),
 	}
 	for _, p := range parsed.Perspectives {
 		result.Perspectives = append(result.Perspectives, SourceViewpoint{
 			Source:           p.Source,
 			PoliticalLeaning: leaningBySource[p.Source],
-			Viewpoint:        strings.TrimSpace(p.Viewpoint),
+			Viewpoint:        checkDates(strings.TrimSpace(p.Viewpoint)),
 		})
 	}
 

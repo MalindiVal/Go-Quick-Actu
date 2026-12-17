@@ -4,7 +4,7 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 
 ## Fonctionnalités
 
-- **Agrégation RSS/Atom** de sources de cinq types (`type` dans l'API). La liste fait foi dans [`sources/sources.json`](sources/sources.json) : la page `/sources` du front et `GET /sources` la reprennent telle quelle, avec le nombre de sources, sans autre fichier à mettre à jour.
+- **Agrégation RSS/Atom** de sources de cinq types (`type` dans l'API). La liste fait foi dans [`internal/sources/sources.json`](internal/sources/sources.json) : la page `/sources` du front et `GET /sources` la reprennent telle quelle, avec le nombre de sources, sans autre fichier à mettre à jour.
   - `media` : médias généralistes nationaux et régionaux, chacun avec une orientation éditoriale indicative. Le Point, Le Parisien et Sud Ouest n'y figurent pas : leur flux refuse les lecteurs automatiques, n'a pas de dates ou ne répond pas. Certains médias sont marqués :
     - `"investigative": true` pour la **presse d'investigation**, nationale et locale. L'Informé et Arrêt sur images n'y figurent pas : pas de flux RSS exploitable ;
     - `specialty` pour la **presse spécialisée**, avec son type d'actualité (Gaming, Économie, Sport, Cinéma…). Les Échos, Capital, Voici, Gala et Purepeople n'y figurent pas : leur flux RSS est introuvable ou refuse les lecteurs automatiques ;
@@ -28,6 +28,8 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
   - Sénat : il ne publie ses scrutins qu'en pages web. L'API lit la liste des scrutins de chaque session, puis une seule fois la page de chaque vote sur une loi, avec une seconde de pause entre deux pages (son `robots.txt` les autorise).
   - Les votes des deux chambres sur une même loi sont rapprochés d'après son titre. Les votes de la session en cours et de la précédente sont gardés en mémoire.
   - `GET /votes` les donne, avec une recherche par mots du titre. Quand une synthèse porte sur un sujet dont le titre d'une loi contient le mot-clé, ses votes sont ajoutés à la réponse (`votes`) et donnés à l'IA comme des résultats officiels, qu'elle peut citer dans le résumé.
+- **Définition des mots-clés** : une définition tirée de Wikipédia, avec son lien, et une catégorie choisie par l'IA (Personnalité, Lieu, Institution, Entreprise, Média, Équipe, Mouvement, Affaire, Événement, Loi, Fonction, Œuvre, Produit ou Thème). Après chaque agrégation, jusqu'à 40 mots-clés fréquents sont définis, pour 30 jours. Seuls les mots-clés sont envoyés à Wikipédia. Affichées dans les synthèses et les tendances (`definitions` dans `GET /synthesis` ; `category`, `definition` et `definition_url` dans `GET /trending`).
+- **Synthèses gardées et réutilisées** : une synthèse déjà écrite est servie aussitôt et renouvelée en arrière-plan quand ses articles changent. Les résumés des 7 derniers jours sur le même sujet, ou tirés des mêmes articles, sont donnés à l'IA comme contexte de la suivante ; les articles priment.
 - **Sujets tendances** : les mots-clés repris par au moins deux sources différentes sur la période (6 h à 7 jours), classés selon le nombre de sources, la hausse par rapport aux 7 jours précédents et la variété des types de source. Les noms propres passent devant les thèmes vagues, les mots-clés éparpillés dans tous les types d'actualité sont pénalisés, et les variantes d'un même sujet (« Lecornu », « Sébastien Lecornu ») sont regroupées. Chaque sujet est marqué *nouveau*, *en hausse* ou *installé*. Le calcul n'appelle pas l'IA.
 - **Tendances hors presse** : les recherches qui montent sur Google en France (Google Trends) et, si une application Reddit est configurée, les publications les plus votées du jour sur r/france (ou d'autres communautés). Chaque tendance est rapprochée des articles des dernières 48 h : on voit si la presse en parle, et combien de sources, ou si le sujet circule sans être couvert. X (Twitter) et Facebook ne sont pas suivis : X réserve ses tendances à son API payante et Meta n'en publie aucune. Les tendances sont gardées 10 minutes en cache.
 - **Degré d'importance** : dans les résumés et les synthèses par sujet, chaque événement reçoit un score de 0 à 100 et un niveau de 1 à 5 (Mineure, Secondaire, Notable, Importante, Majeure), relatifs aux autres événements. Le score combine le jugement éditorial du modèle (50 %), le nombre de sources qui en parlent (35 %) et la diversité de leurs types (15 %). Les événements sont triés du plus au moins important.
@@ -73,7 +75,10 @@ API REST en Go qui **agrège l'actualité française** depuis des médias, des a
 ├── parlement/          # Votes de l'Assemblée nationale et du Sénat sur les lois
 ├── ratings/            # Notes IMDb, Metacritic, OpenCritic des œuvres (OMDb, OpenCritic, RAWG)
 ├── socialtrends/       # Tendances hors presse (Google Trends, Reddit) et rapprochement avec la presse
-├── sources/             # Chargement et validation de la liste des sources
+├── internal/aicache/    # Textes écrits par l'IA, gardés en base
+├── internal/background/ # Anciens résumés donnés en contexte aux nouveaux
+├── internal/keywords/   # Définition (Wikipédia) et catégorie des mots-clés
+├── internal/sources/    # Chargement et validation de la liste des sources
 │   └── sources.json     # Liste des sources agrégées (source de vérité)
 ├── topics/              # Liste des types d'actualité (source de vérité)
 ├── models/              # Modèle Article
@@ -190,7 +195,7 @@ cp .env.example .env
 | `OPENCRITIC_API_KEY` | Notes OpenCritic des jeux (API officielle sur RapidAPI) | sans elle, pas de note OpenCritic |
 | `RAWG_API_KEY` | Notes Metacritic des jeux ([clé gratuite](https://rawg.io/apidocs)) | sans elle, pas de note Metacritic des jeux |
 | `FACTCHECK_API_KEY` | Verdicts des fact-checkeurs dans les synthèses ([clé d'API Google Cloud gratuite](https://developers.google.com/fact-check/tools/api), API « Fact Check Tools » activée) | sans elle, seuls les articles des sources de fact-checking sont affichés |
-| `SOURCES_FILE` | Fichier JSON des sources qui remplace la liste intégrée au binaire (Docker Compose y monte `sources/sources.json`) | la liste `sources/sources.json` intégrée à la compilation |
+| `SOURCES_FILE` | Fichier JSON des sources qui remplace la liste intégrée au binaire (Docker Compose y monte `internal/sources/sources.json`) | la liste `internal/sources/sources.json` intégrée à la compilation |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Application Reddit gratuite de type « script » ([reddit.com/prefs/apps](https://www.reddit.com/prefs/apps)), pour les tendances Reddit | sans elles, Reddit n'est pas suivi |
 | `REDDIT_SUBREDDITS` | Communautés suivies, séparées par des virgules | `france` |
 | `REDDIT_USER_AGENT` | User-Agent envoyé à Reddit, idéalement avec votre pseudo | `server:goquickactu:1.0` |
@@ -349,7 +354,7 @@ La génération prend plusieurs minutes avec l'IA locale (environ 3 minutes pour
 
 ### Changement de la liste des sources
 
-Les sources sont dans [`sources/sources.json`](sources/sources.json) :
+Les sources sont dans [`internal/sources/sources.json`](internal/sources/sources.json) :
 
 ```json
 {

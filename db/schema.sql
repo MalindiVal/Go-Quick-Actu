@@ -1,11 +1,11 @@
 -- Script de création de la base de données PostgreSQL pour Go-Quick-Actu.
 -- L'application crée ce schéma et met à jour la table "sources"
--- automatiquement au démarrage (voir db/postgres.go), ce script sert pour
+-- automatiquement au démarrage (voir db/schema.go), ce script sert pour
 -- une mise en place manuelle (psql, outil d'admin, conteneur d'init, etc.).
 
 -- À exécuter en tant que superutilisateur / rôle disposant du droit CREATEDB,
 -- connecté à une base par défaut (ex: postgres), PAS à "quickactu" elle-même.
-CREATE DATABASE quickactu;
+CREATE DATABASE IF NOT EXISTS quickactu;
 
 -- Se connecter ensuite à la base nouvellement créée avant de lancer la suite :
 --   \c quickactu
@@ -71,6 +71,16 @@ CREATE TABLE IF NOT EXISTS article_topics (
     PRIMARY KEY (article_id, topic_id)
 );
 
+INSERT INTO article_topics (article_id, topic_id, position)
+SELECT id, topic_id, 0
+FROM articles
+WHERE topic_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+UPDATE articles
+SET topic_id = NULL
+WHERE topic_id IS NOT NULL;
+
 -- Association many-to-many entre articles et mots-clés.
 CREATE TABLE IF NOT EXISTS article_keywords (
     article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
@@ -88,7 +98,7 @@ CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles (source_id);
 CREATE INDEX IF NOT EXISTS idx_articles_topic_id ON articles (topic_id);
 CREATE INDEX IF NOT EXISTS idx_article_topics_topic_id ON article_topics (topic_id);
 
--- Les sources ne sont pas listées ici : sources/sources.json fait foi, et
+-- Les sources ne sont pas listées ici : internal/sources/sources.json fait foi, et
 -- l'application les insère et les met à jour à chaque démarrage.
 
 -- Données de référence : types d'actualité.
@@ -112,3 +122,57 @@ INSERT INTO topics (name) VALUES
     ('Télévision'),
     ('People')
 ON CONFLICT (name) DO NOTHING;
+
+ALTER TABLE articles
+ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+CREATE TABLE IF NOT EXISTS article_works (
+    article_id INTEGER PRIMARY KEY
+        REFERENCES articles(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    original_title TEXT NOT NULL DEFAULT '',
+    title_key TEXT NOT NULL DEFAULT '',
+    year INTEGER NOT NULL DEFAULT 0,
+    checked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS work_ratings (
+    kind TEXT NOT NULL,
+    title_key TEXT NOT NULL,
+    year INTEGER NOT NULL DEFAULT 0,
+    ratings JSONB NOT NULL DEFAULT '[]',
+    fetched_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (kind, title_key, year)
+);
+
+CREATE TABLE IF NOT EXISTS article_countries (
+    article_id INTEGER NOT NULL
+        REFERENCES articles(id) ON DELETE CASCADE,
+    country CHAR(2) NOT NULL,
+    position SMALLINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (article_id, country)
+);
+
+CREATE INDEX IF NOT EXISTS idx_article_countries_country
+ON article_countries (country);
+
+-- Synthèses écrites par l'IA, gardées pour être servies sans attendre
+-- (voir internal/aicache). fingerprint identifie les articles utilisés.
+CREATE TABLE IF NOT EXISTS ai_cache (
+    key          TEXT PRIMARY KEY,
+    fingerprint  TEXT NOT NULL,
+    content      JSONB NOT NULL,
+    generated_at TIMESTAMPTZ NOT NULL
+);
+
+-- Définition et catégorie (voir KeywordCategories dans ia/keywords.go) des
+-- mots-clés, par mot-clé en minuscules (voir
+-- internal/keywords). Vides si rien ne convient.
+CREATE TABLE IF NOT EXISTS keyword_definitions (
+    key        TEXT PRIMARY KEY,
+    category   TEXT NOT NULL DEFAULT '',
+    definition TEXT NOT NULL DEFAULT '',
+    url        TEXT NOT NULL DEFAULT '', -- page Wikipédia de la définition
+    defined_at TIMESTAMPTZ NOT NULL
+);

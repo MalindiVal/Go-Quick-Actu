@@ -63,7 +63,9 @@ func GetCountrySynthesis(c *gin.Context) {
 		return
 	}
 	name := countries.Name(code)
-	periodSynthesis(c, "", code, "les informations concernant le pays « "+name+" »", gin.H{
+	answerPeriod(c, func(hours int) period {
+		return period{country: code, subject: "les informations concernant le pays « " + name + " »", hours: hours}
+	}, gin.H{
 		"country": countries.Country{Code: code, Name: name},
 	})
 }
